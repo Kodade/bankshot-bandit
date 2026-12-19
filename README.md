@@ -6,7 +6,7 @@ Three saloons, three shots per table. Bank around the brass post, set off barrel
 
 **Single-player** · TypeScript · Vite · Canvas 2D · Matter.js · [MIT](LICENSE)
 
-The **Saloon circuit** is playable locally. There is no published build yet.
+The **Pocket edition** is playable locally, including offline replay from a production build. There is no published build yet.
 
 [Design guide](DESIGN.md) · [Copper Spur table concept](assets/brand/first-bank.png) · [Social card](public/bankshot-bandit-social.png)
 
@@ -14,9 +14,11 @@ The **Saloon circuit** is playable locally. There is no published build yet.
 
 Choose **Play the Copper Spur** for First bank or **Trick shots** for two wanted eights. Clear every marked ball in three shots or fewer. The chalk line previews the cue’s first contact and a short rebound. Watch for the jaws beside the middle pocket.
 
-- **Mouse or touch** — Drag back from the ivory ball, opposite your shot. Pull farther for more power. Release to shoot or return to the starting point to cancel.
+- **Mouse or touch** — Drag back from the ivory ball, opposite your shot. Pull farther for more power. If the edge of the screen limits your pull, reaching it gives full power. Release to shoot or return to the starting point to cancel.
 - **Keyboard** — With the table focused, press Up or Left to turn counterclockwise, Down or Right to turn clockwise. Each step is 1°. Hold Shift for 0.1°. Hold Space to charge, then release to shoot.
 - **Escape** cancels a drag or charge. The pause button and lost focus freeze play. Choose Resume to continue. Retry restores the opening table even mid-shot.
+- **Sound** — Use the speaker button to mute or unmute. Contact messages stay visible. Mute lasts until you reload.
+- **Reduced motion** — Turn on your device’s reduced motion setting to skip the forward cue stroke, barrel flash and button movement. The chalk guide, ball travel and scoring stay the same.
 
 Each release with power costs one shot. Wait for all balls to stop. After a scratch, the cue tries its starting spot, then the spots above and below it, searching farther if blocked. Pocketing the last eight wins even on the last shot or a simultaneous scratch.
 
@@ -48,6 +50,12 @@ scripts/accept.sh
 
 `npm test` runs Node tests, `npm run lint` checks types and `npm run build` writes static files to `dist/`. Use `npm run preview` to inspect that build.
 
+## Play offline
+
+Run `npm run build` and `npm run preview`. Open the printed localhost URL online and let the service worker finish installing. Close the tab, disconnect and reopen the same URL, including the port. You can replay all unlocked tables and keep earning local records. A new visit starts at the saloon. Shots in progress do not carry over.
+
+Offline play needs localhost or HTTPS and a browser that allows service workers and cache storage. If the browser clears the cache, revisit online and give the game time to download the missing files. Updates wait for open game tabs to close. The development server skips installation.
+
 ## Repeat the opening shot
 
 Choose **Play the Copper Spur** or **Retry**. From 40.086°, tap Up twice to reach 42.086°. Hold Space until the meter reads 100% (about one second) and release. The cue banks off the top rail left of center and sends the eight into the lower right.
@@ -65,7 +73,7 @@ For a two-shot clear, retry and tap Down 15 times for 25.086°. Shoot at full po
 - **M1** · First bank (playable)
 - **M2** · Trick shots (playable)
 - **M3** · Saloon circuit (playable)
-- **M4** · Pocket edition
+- **M4** · Pocket edition (playable)
 
 See the [build plan](docs/PLAN.md) for dependencies, the [issue tracker](https://github.com/Kodade/bankshot-bandit/issues) for active work and the [orchestrator handoff](docs/HANDOFF.md) to start development.
 

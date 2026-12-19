@@ -33,7 +33,9 @@ button {
   cursor: pointer;
 }
 button:hover { filter: brightness(1.22) }
-button:active { transform: translateY(2px) }
+@media (prefers-reduced-motion: no-preference) {
+  button:active { transform: translateY(2px) }
+}
 :focus-visible { outline: 3px solid #ffebc2; outline-offset: 3px; box-shadow: 0 0 0 3px #082925 }
 .gold {
   padding: 12px 20px;
@@ -103,7 +105,7 @@ dialog::backdrop { background: #02110ed9 }
 dialog img { width: 96px; margin: auto }
 dialog h2 { color: #ffb84e; margin: 8px auto; font-weight: bold }
 dialog button { width: 100%; margin-top: 16px }
-@media (max-width: 940px), (max-height: 620px) {
+@media (max-width: 940px), (max-height: 700px) {
   header, .footer { padding: 0; flex-wrap: wrap }
   .wanted { padding: 8px; font-size: 14px }
   .name h2 { font-size: 24px }
@@ -135,9 +137,9 @@ dialog button { width: 100%; margin-top: 16px }
   #pips { display: none }
   .name small { display: none }
 }
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 560px) {
   main { width: calc(100% - 16px); padding: 4px 0 }
-  #game { width: min(100%, max(400px, (100svh - 120px) * 1.835)) }
+  #game { width: min(100%, max(340px, (100svh - 120px) * 1.835)) }
   .name, .wanted svg, #pips, .shots small { display: none }
   .shots strong::after { content: ' shots'; font-size: 14px }
   .footer { min-height: 40px; flex-wrap: nowrap }
@@ -162,7 +164,7 @@ dialog.claimed h2 {
   h1 img { width: 23vw }
   .challenges button { font-size: 17px; padding: 4px 10px }
 }
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 560px) {
   .wanted { padding: 2px 6px; font-size: 12px }
   .pitch { padding-top: 8px; gap: 8px }
   h1 img { width: min(32vw, 180px) }
