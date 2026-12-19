@@ -1,6 +1,6 @@
 # Bankshot Bandit
 
-Clear wanted targets with bank shots and chain reactions across a frontier saloon circuit. M1 and M2 are playable locally. Start with [the handoff](docs/HANDOFF.md) and verify the [milestone plan](docs/PLAN.md) against current issues and source.
+Clear wanted targets with bank shots and chain reactions across a frontier saloon circuit. M1 through M3 are playable locally. Start with [the handoff](docs/HANDOFF.md) and verify the [milestone plan](docs/PLAN.md) against current issues and source.
 
 ## Local workflow
 

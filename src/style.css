@@ -173,6 +173,17 @@ dialog.claimed h2 {
 @media (max-height: 420px) {
   dialog { width: min(560px, 94%); padding: 8px }
   dialog img { display: none }
-  dialog button { width: 46%; font-size: 16px; padding: 6px; margin-top: 10px }
+  dialog button { width: auto; min-width: 28%; font-size: 16px; padding: 6px 10px; margin-top: 10px }
   dialog h2, #receipt { margin: 4px auto }
 }
+.circuit {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+  text-align: center;
+}
+.circuit div { display: grid; gap: 8px; align-content: center; border-top: 1px solid #ad894d77; padding: 16px 0 }
+.circuit p, #storage { font-size: 16px; text-align: center }
+.circuit button:disabled { color: #dac9a7; border-style: dashed; cursor: default; filter: none }
+#storage { color: #ffb84e }

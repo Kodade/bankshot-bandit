@@ -11,6 +11,9 @@ for asset in wordmark.svg copper-spur.png first-bank.png; do
 done
 grep -q 'Play the Copper Spur' dist/index.html
 grep -q "Trick shots" dist/index.html
+grep -q "Play Silver Bell" dist/index.html
+grep -q "Play Iron Horse" dist/index.html
+grep -q 'id="next"' dist/index.html
 grep -q "instruments.svg#barrel" dist/index.html
 grep -q 'id="score"' dist/index.html
 grep -q '<canvas' dist/index.html
