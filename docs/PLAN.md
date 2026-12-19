@@ -2,11 +2,11 @@
 
 [Game design](../README.md) · [Milestones](https://github.com/Kodade/bankshot-bandit/milestones) · [Contributor guide](../AGENTS.md)
 
-## First decision to test
+## Copper Spur
 
-At the Copper Spur, a brass post blocks your last shot. Bank the ivory cue ball off the long rail, catch a bandit token on its edge and send it into the corner pocket before you run out of shots.
+At the Copper Spur, a brass post blocks your last shot. Bank the ivory cue ball off the long rail, catch the marked eight squarely and send it into the corner pocket before you run out of shots.
 
-Start with **first bank**. Play one Copper Spur table. Aim, bank off a rail, pocket a marked token, scratch and retry within a fixed shot budget. Use simple geometry until the central interaction is convincing. Collect a reproducible playtest before adding content.
+M1 is playable locally. Record a reproducible playtest before adding content. Keep human feedback separate from automated results.
 
 ## Delivery order
 
@@ -24,7 +24,7 @@ Use one issue and PR per gameplay milestone. Parallelize independent work inside
 
 TypeScript · Vite · Canvas 2D · Matter.js
 
-`index.html` hosts the page. `src/main.ts` owns rendering. Keep rules in `src/game/` with no DOM dependency. Use `tests/` for repeatable input traces.
+`index.html` hosts the page. `src/main.ts` owns input and timing. `src/render.ts` draws the table. Keep rules in `src/game/` with no DOM dependency. Use `tests/` for repeatable input traces.
 
 Matter.js handles contacts on a fixed tick. Canvas draws the same table coordinates at every size. Use tagged pocket sensors and settle scoring once per shot after all moving balls slow down.
 
@@ -32,9 +32,27 @@ Save versioned records locally. Verify empty, corrupt and older saves without ov
 
 ## Acceptance
 
-Run `scripts/accept.sh` in CI and locally. M0 checks project integrity. Expand coverage alongside each feature.
+Run `scripts/accept.sh` in CI and locally. The gate checks types, physics traces, production output, local artwork and the Matter.js license.
 
-**M1 regression cases** — Test a grazing cushion, one bank into a target, a scratch, a missed shot and a reset while rolling. Reproduce a shot from initial positions and impulse.
+### First bank verification
+
+Start with the cue at (394, 490), the eight at (1210, 632.3) and the brass post at (840, 564). Positive angles point above the rightward horizontal. Full power sets Matter velocity to 14. The simulation runs at 120 Hz with no gravity, 0.95 restitution and 0.003 air friction. Below speed 10 it subtracts 0.036 speed per tick to shorten the roll to rest. The preview uses the same simulation and stops after at most 300 pixels of rebound plus the last tick.
+
+| Full-power input | Expected trace |
+| --- | --- |
+| 42.086° · velocity (10.389955, −9.383434) | Top bank near (706.05, 210.805), eight, lower-right sensor, win |
+| 40.636° | Top bank, eight, rail, miss |
+| 36.086° · velocity (11.313874, −8.245985) | Upper middle scratch, cue returns, one shot spent |
+
+[Regression tests](../tests/table.test.mjs) also cover the six sensors, grazing, jaw and post contact, guide interruption, follow-up aim, shot lockout, pause, retry, delayed settlement, simultaneous pockets, blocked return, loss and a last-shot win.
+
+**Automated checks · 2026-12-19** — Chrome 159 on macOS ran the production build. A full-power 42.086° drag won in one shot with a mouse at 1280 × 800 and emulated touch at 320 × 568 and 667 × 375. Canceling a drag or returning to the origin spent no shots. Keyboard checks covered charge cancellation, blur pause, resume, retry during travel, two scratches and a third-shot win, three misses and replay.
+
+To check mixed input at 1280 × 720, hold the pointer still on the cue, press Space, wait half a second and release the pointer. The page should stay put with all three shots available. Repeat with the arrow keys. Move the page with the wheel during a stationary drag and check that releasing still costs nothing.
+
+The scratch return uses the first clear spot at x = 394 and y = 490, 426 or 554. A sweep of 841 eight-ball positions within 56 pixels of the start on each axis, spaced four pixels apart, left the cue clear every time. The first contact of each subsequent full-power shot at 0° matched its preview. Recheck all occupied spots when adding more targets.
+
+**Still unverified** — Human play, physical touch hardware, audio quality and device frame timing.
 
 **Playtest** — Drag and release with mouse or touch. Use arrows for aim, hold Space for power and release to shoot. Escape cancels an aim. Try a fresh start, pause and resume, failure and immediate retry. Record what felt controllable, what failed and the precise steps to reproduce it. Check frame pacing on real hardware before expanding visual effects.
 

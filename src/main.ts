@@ -1,36 +1,259 @@
-import { createTable, height, radius, topBank, width } from './game/table.ts'
+import { Game, shots, tick } from './game/table.ts'
+import { renderer, view } from './render.ts'
 import './style.css'
 
-const canvas = document.createElement('canvas')
-canvas.width = width
-canvas.height = height
-document.querySelector('#scene')!.append(canvas)
-const ctx = canvas.getContext('2d')!
-const { cue, target } = createTable()
-const bank = topBank(cue.position, target.position)
-ctx.fillStyle = '#6e4128'
-ctx.fillRect(0, 0, width, height)
-ctx.fillStyle = '#105c55'
-ctx.fillRect(30, 30, width - 60, height - 60)
-ctx.strokeStyle = '#f6d29c'
-ctx.setLineDash([8, 7])
-ctx.beginPath()
-ctx.moveTo(cue.position.x, cue.position.y)
-ctx.lineTo(bank.x, bank.y)
-ctx.lineTo(target.position.x, target.position.y)
-ctx.stroke()
+const byId = (id: string) => document.getElementById(id)!
+const canvas = document.querySelector('canvas')!
+const draw = renderer(canvas)
+const modal = document.querySelector('dialog')!
+const powerMeter = document.querySelector('meter')!
+const initialAngle = 40.086
+const game = new Game()
+let angle = initialAngle
+let power = 0
+let drag: { id: number, x: number, y: number, scaleX: number, scaleY: number } | undefined
+let charge: number | undefined
+let stroke = 0
+let elapsed = 0
+let previous = 0
+let dirty = true
+let muted = false
+let audio: AudioContext | undefined
 
-function disk(x: number, y: number, r: number, color: string) {
-  ctx.beginPath()
-  ctx.arc(x, y, r, 0, Math.PI * 2)
-  ctx.fillStyle = color
-  ctx.fill()
+function enableAudio() {
+  if (muted || !window.AudioContext) return
+  try {
+    audio ??= new AudioContext()
+    if (audio.state === 'suspended') void audio.resume().catch(() => {})
+  } catch { /* Audio may be unavailable in an embedded browser. */ }
 }
 
-for (const x of [30, width / 2, width - 30]) {
-  for (const y of [30, height - 30]) disk(x, y, 19, '#11181a')
+function sound(frequency: number, duration = .06) {
+  if (!audio || muted || audio.state !== 'running') return
+  const tone = audio.createOscillator()
+  const volume = audio.createGain()
+  const now = audio.currentTime
+  tone.type = 'triangle'
+  tone.frequency.setValueAtTime(frequency, now)
+  tone.frequency.exponentialRampToValueAtTime(frequency / 3, now + duration)
+  volume.gain.setValueAtTime(.16, now)
+  volume.gain.exponentialRampToValueAtTime(.0001, now + duration)
+  tone.connect(volume).connect(audio.destination)
+  tone.start()
+  tone.stop(now + duration)
 }
-disk(cue.position.x, cue.position.y, radius, '#fff8dc')
-disk(bank.x, bank.y, 5, '#ffdd82')
-disk(target.position.x, target.position.y, radius, '#c94121')
-disk(target.position.x, target.position.y, 7, '#ffe9ac')
+
+function status(message: string) {
+  byId('status').textContent = message
+  byId('status').classList.toggle('scratch', message.includes('Scratch'))
+}
+
+function hud() {
+  byId('left').textContent = String(game.remaining).padStart(2, '0')
+  byId('pips').innerHTML = '<i></i>'.repeat(game.remaining)
+  byId('count').textContent = game.state === 'won' ? '1 / 1' : '0 / 1'
+}
+
+function cancel() {
+  const id = drag?.id
+  drag = undefined
+  if (id !== undefined && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id)
+  charge = undefined
+  power = 0
+  dirty = true
+  if (game.state === 'ready') status('Drag back from the cue ball or hold Space')
+}
+
+function restart() {
+  cancel()
+  game.retry()
+  angle = initialAngle
+  elapsed = stroke = 0
+  byId('intro').hidden = true
+  byId('game').hidden = false
+  modal.close()
+  hud()
+  status('Bank around the post. Pocket the eight.')
+  canvas.focus({ preventScroll: true })
+  window.scrollTo(0, 0)
+}
+
+function showMenu() {
+  const won = game.state === 'won'
+  modal.classList.toggle('claimed', won)
+  byId('title').textContent = game.paused ? 'Paused' : won ? '★ Claimed ★' : 'Out of shots'
+  const used = shots - game.remaining
+  byId('summary').textContent = game.paused ? 'Your table is waiting.'
+    : (game.scratched ? 'Scratch. ' : '') + used + (used === 1 ? ' shot used' : ' shots used')
+  byId('action').textContent = game.paused ? 'Resume' : 'Play again'
+  modal.showModal()
+}
+
+function pause() {
+  if (byId('game').hidden || modal.open) return
+  cancel()
+  game.paused = true
+  showMenu()
+}
+
+byId('play').onclick = restart
+byId('retry').onclick = restart
+byId('pause').onclick = pause
+byId('mute').onclick = () => {
+  muted = !muted
+  const button = byId('mute')
+  button.title = muted ? 'Unmute sound' : 'Mute sound'
+  button.setAttribute('aria-label', button.title)
+  button.querySelector('use')!.setAttribute('href', '/icons/controls.svg#' + (muted ? 'muted' : 'sound'))
+  canvas.focus({ preventScroll: true })
+}
+byId('home').onclick = () => {
+  modal.close()
+  byId('game').hidden = true
+  byId('intro').hidden = false
+  byId('play').focus()
+}
+byId('action').onclick = () => {
+  if (!game.paused) return restart()
+  game.paused = false
+  previous = performance.now()
+  modal.close()
+  canvas.focus({ preventScroll: true })
+}
+modal.oncancel = event => {
+  event.preventDefault()
+  if (game.paused) byId('action').click()
+}
+window.addEventListener('blur', pause)
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause() })
+
+function shoot() {
+  if (game.shoot(angle, power)) {
+    stroke = 80
+    elapsed = 0
+    previous = performance.now()
+    hud()
+    status('Cue struck')
+    sound(950)
+  }
+  cancel()
+}
+
+canvas.onpointerdown = event => {
+  if (event.button !== 0 || drag || charge !== undefined || game.state !== 'ready' || game.paused) return
+  const rect = canvas.getBoundingClientRect()
+  const scaleX = view.width / rect.width
+  const scaleY = view.height / rect.height
+  const x = view.x + (event.clientX - rect.left) * scaleX
+  const y = view.y + (event.clientY - rect.top) * scaleY
+  const cue = game.table.cue.position
+  const tolerance = Math.max(46, 28 * scaleX)
+  if (Math.hypot(x - cue.x, y - cue.y) > tolerance) {
+    status('Start on the ivory cue ball')
+    return
+  }
+  enableAudio()
+  canvas.focus({ preventScroll: true })
+  canvas.setPointerCapture(event.pointerId)
+  // Measure pointer travel in the viewport so scrolling the table adds no power.
+  drag = { id: event.pointerId, x: event.clientX, y: event.clientY, scaleX, scaleY }
+  status('Pull back to aim')
+}
+function pull(event: PointerEvent) {
+  if (!drag || event.pointerId !== drag.id) return
+  const dx = (drag.x - event.clientX) * drag.scaleX
+  const dy = (event.clientY - drag.y) * drag.scaleY
+  const distance = Math.hypot(dx, dy)
+  power = distance < 16 ? 0 : Math.min(1, distance / 300)
+  if (power) angle = Math.atan2(dy, dx) * 180 / Math.PI
+  status(power ? 'Release to shoot · Esc cancels' : 'Pull back to aim')
+  dirty = true
+}
+canvas.onpointermove = pull
+canvas.onpointerup = event => {
+  if (event.pointerId !== drag?.id) return
+  pull(event)
+  shoot()
+}
+canvas.onpointercancel = canvas.onlostpointercapture = event => {
+  if (event.pointerId === drag?.id) cancel()
+}
+
+function buildPower() {
+  if (charge === undefined) return
+  power = Math.min(1, .12 + (performance.now() - charge) / 1100)
+  dirty = true
+}
+canvas.onkeydown = event => {
+  const arrow = event.key.startsWith('Arrow')
+  if (event.code === 'Space' || arrow) event.preventDefault()
+  if (game.paused || game.state !== 'ready') return
+  if (event.key === 'Escape') return cancel()
+  if (drag) return
+  if (event.code === 'Space') {
+    if (event.repeat || charge !== undefined) return
+    enableAudio()
+    charge = performance.now()
+    status('Release to shoot · Esc cancels')
+  } else if (arrow) {
+    const direction = ['ArrowLeft', 'ArrowUp'].includes(event.key) ? 1 : -1
+    angle += direction * (event.shiftKey ? .1 : 1)
+    if (charge === undefined) status('Aim ' + angleLabel() + ' · Hold Space for power')
+    dirty = true
+  }
+}
+canvas.onkeyup = event => {
+  if (event.code === 'Space' && charge !== undefined) {
+    buildPower()
+    shoot()
+  }
+}
+canvas.onblur = () => { if (charge !== undefined || drag) cancel() }
+
+function simulate() {
+  game.step()
+  for (const contact of game.contacts) {
+    const pocket = contact === 'scratch' || contact === 'bounty'
+    sound(pocket ? 150 : contact === 'eight' ? 760 : 350, pocket ? .18 : .07)
+    status({
+      rail: 'Bank!', jaw: 'Pocket jaw', post: 'Brass post',
+      eight: 'Eight struck', scratch: 'Scratch!', bounty: 'Eight pocketed!',
+    }[contact])
+  }
+  if (game.state === 'rolling') return
+  hud()
+  if (game.state === 'ready') status(game.scratched ? 'Scratch! Cue returned.' : 'Miss. Line up another shot.')
+  else showMenu()
+}
+
+function angleLabel() {
+  return ((angle % 360 + 360) % 360).toFixed(3) + '°'
+}
+
+function frame(now: number) {
+  requestAnimationFrame(frame)
+  if (byId('game').hidden || game.paused) return
+  const delta = Math.max(0, Math.min(now - previous, 100))
+  previous = now
+  if (charge !== undefined && power < 1) buildPower()
+  if (game.state === 'rolling') {
+    elapsed += delta
+    if (stroke) {
+      const advance = Math.min(stroke, elapsed)
+      stroke -= advance
+      elapsed -= advance
+    }
+    while (elapsed >= tick && game.state === 'rolling') {
+      simulate()
+      elapsed -= tick
+    }
+    dirty = true
+  }
+  if (!dirty) return
+  dirty = false
+  powerMeter.value = power
+  byId('percent').textContent = Math.floor(power * 100) + '%'
+  byId('angle').textContent = angleLabel()
+  draw(game, angle, power, stroke / 80)
+}
+requestAnimationFrame(frame)

@@ -6,6 +6,11 @@ npm run lint
 npm test
 npm run build
 test -s dist/index.html
+for asset in wordmark.svg copper-spur.png first-bank.png; do
+  cmp "assets/brand/$asset" dist/assets/"${asset%.*}"-*."${asset##*.}"
+done
+grep -q 'Play the Copper Spur' dist/index.html
+grep -q '<canvas' dist/index.html
 for asset in icons/favicon.svg icons/icon-32.png icons/icon-180.png icons/controls.svg icons/instruments.svg bankshot-bandit-social.png; do
   test -s "dist/$asset"
   cmp "public/$asset" "dist/$asset"

@@ -8,10 +8,10 @@
     <link rel="icon" href="/icons/icon-32.png" sizes="32x32" />
     <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/icon-180.png" />
-    <meta name="description" content="Clear wanted targets with bank shots and chain reactions across a frontier saloon circuit." />
+    <meta name="description" content="Bank around the brass post and pocket the wanted eight in three shots at the Copper Spur." />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Bankshot Bandit" />
-    <meta property="og:description" content="Clear wanted targets with bank shots and chain reactions across a frontier saloon circuit." />
+    <meta property="og:description" content="Bank around the brass post and pocket the wanted eight in three shots at the Copper Spur." />
     <meta property="og:url" content="https://bankshot.kodade.com/" />
     <meta property="og:image" content="https://bankshot.kodade.com/bankshot-bandit-social.png" />
     <meta property="og:image:width" content="1200" />
@@ -21,13 +21,56 @@
   </head>
   <body>
     <main>
-      <small>Ködade Arcade / M0</small>
-      <h1>Bankshot Bandit</h1>
-      <p>Clear wanted targets with bank shots and chain reactions across a frontier saloon circuit.</p>
-      <figure>
-        <div id="scene" role="img" aria-label="Copper Spur · Bank angle"></div>
-        <figcaption>Copper Spur · Bank angle · Static preview</figcaption>
-      </figure>
+      <section id="intro">
+        <div class="hero">
+          <img class="painting" src="./assets/brand/copper-spur.png" alt="The Bandit lines up a shot under a saloon lamp." />
+          <div class="pitch">
+            <small>Ködade Arcade</small>
+            <h1><img src="./assets/brand/wordmark.svg" alt="Bankshot Bandit" /></h1>
+            <p>One wanted eight. Three shots.<br />Bank around the brass post.</p>
+            <button class="gold" id="play"><svg aria-hidden="true"><use href="/icons/controls.svg#play"/></svg>Play the Copper Spur</button>
+          </div>
+        </div>
+        <figure>
+          <img src="./assets/brand/first-bank.png" alt="Example shot banking off the top cushion just left of the center pocket." />
+          <figcaption>
+            <small>★ &nbsp; Saloon 01</small>
+            <h2>The first bank</h2>
+            Aim above the post. Catch the top rail just left of the middle pocket and send the eight into the far corner.
+          </figcaption>
+        </figure>
+      </section>
+      <section id="game" hidden aria-label="Copper Spur pool table">
+        <header>
+          <div class="name"><img src="./assets/brand/mark.svg" alt="Bankshot Bandit" />
+            <div><small>Saloon 01</small><h2>Copper Spur</h2></div>
+          </div>
+          <div class="wanted"><svg aria-hidden="true"><use href="/icons/instruments.svg#bounty"/></svg>Wanted <b id="count">0 / 1</b></div>
+          <div class="shots"><small>Shots left</small><div><strong id="left">03</strong><span id="pips" aria-hidden="true"></span></div></div>
+          <div class="buttons">
+            <button id="mute" aria-label="Mute sound" title="Mute sound"><svg aria-hidden="true"><use href="/icons/controls.svg#sound"/></svg></button>
+            <button id="pause" aria-label="Pause" title="Pause"><svg aria-hidden="true"><use href="/icons/controls.svg#pause"/></svg></button>
+            <button id="retry" aria-label="Retry" title="Retry"><svg aria-hidden="true"><use href="/icons/controls.svg#restart"/></svg></button>
+          </div>
+        </header>
+        <canvas width="1520" height="828" tabindex="0" aria-label="Aim on the Copper Spur" aria-describedby="controls"></canvas>
+        <div class="footer">
+          <label>Power <meter id="power" min="0" max="1" value="0"></meter><span id="percent">0%</span></label>
+          <p role="status" id="status"></p>
+          <span id="angle"></span>
+        </div>
+      </section>
+      <aside id="controls">
+        <div><svg aria-hidden="true"><use href="/icons/instruments.svg#cue"/></svg><p><b>Drag back</b> from the cue ball. Release to shoot.</p></div>
+        <div><svg aria-hidden="true"><use href="/icons/instruments.svg#bank"/></svg><p><b>Arrows</b> to aim. Hold Shift for fine turns.</p></div>
+        <div><svg aria-hidden="true"><use href="/icons/instruments.svg#power"/></svg><p><b>Hold Space</b> for power. Release to shoot. Esc cancels.</p></div>
+      </aside>
+      <dialog aria-labelledby="title" aria-describedby="summary">
+        <img src="./assets/brand/mark.svg" alt="" />
+        <h2 id="title"></h2><p id="summary"></p>
+        <button class="gold" id="action" autofocus>Resume</button>
+        <button id="home">Back to saloon</button>
+      </dialog>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>
