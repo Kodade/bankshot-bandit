@@ -1,3 +1,5 @@
+![Bankshot Bandit at the Copper Spur. An ivory cue ball closes in on an outlaw eight ball.](assets/brand/repo-header.png)
+
 # Bankshot Bandit
 
 Clear wanted targets with bank shots and chain reactions across a frontier saloon circuit.
@@ -7,7 +9,9 @@ Clear wanted targets with bank shots and chain reactions across a frontier saloo
 > **Development status — M0**
 > The starter scene and automated checks are ready. The features below describe upcoming milestones. There is no published build yet.
 
-At the Copper Spur, a brass post blocks your last shot. Bank the ivory cue ball off the long rail, catch a bandit token on its edge and send it into the corner pocket before you run out of shots.
+At the Copper Spur, a brass post blocks your direct shot. Bank the ivory cue ball off the long rail and send the marked eight into the corner pocket before you run out of shots.
+
+[Design guide](DESIGN.md) · [Copper Spur table concept](assets/brand/first-bank.png) · [Social card](public/bankshot-bandit-social.png)
 
 ## How a session plays
 
