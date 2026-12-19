@@ -209,3 +209,256 @@ test('a simultaneous scratch and bounty still credits the eight once', () => {
   assert.equal(game.scratched, false)
   assert.equal(game.remaining, 3)
 })
+
+function trick() {
+  const game = new Game()
+  game.retry('Trick shots')
+  return game
+}
+
+test('a resting eight leaves the next Trick shots bank and barrel warning intact', () => {
+  const game = trick()
+  const first = 40.086 - 77
+  assert.deepEqual(trace(game, first), ['rail', 'rail', 'eight', 'rail'])
+  const angle = first + 11
+  const line = guide(game, angle, 1)
+  const { cue } = game.table
+  const events = []
+  assert.ok(game.shoot(angle, 1))
+  for (let t = 1; t <= 1200 && game.state === 'rolling'; t++) {
+    game.step()
+    if (game.contacts.length) events.push([t, ...game.contacts])
+    if (t === 40) {
+      assert.deepEqual(line.bank, cue.position)
+      assert.ok(line.bank.x > 1453)
+    }
+    if (t === 90) {
+      assert.deepEqual(line.end, cue.position)
+      const length = Math.hypot(line.end.x - line.bank.x, line.end.y - line.bank.y)
+      assert.ok(length >= 300 && length < 307)
+    }
+    if (t === 102) assert.deepEqual(line.bursts, game.bursts)
+  }
+  assert.deepEqual(events.slice(0, 4), [[1, 'rail'], [40, 'rail'], [102, 'barrel', 'barrel'], [145, 'bounty']])
+  assert.equal(game.state, 'ready')
+  assert.deepEqual(game.last, { bounty: 100, bank: 25, chain: 0, barrel: 20, total: 145 })
+})
+
+for (const challenge of ['First bank', 'Trick shots']) {
+  test(challenge + ' ignores a resting eight even on the tick of a real cue bank', () => {
+    const game = new Game({ x: 400, y: 215 }, { x: 600, y: 210.8 }, challenge)
+    const line = guide(game, 90, 1)
+    game.shoot(90, 1)
+    game.step()
+    assert.deepEqual(game.contacts, ['rail', 'rail'])
+    assert.deepEqual(line.bank, game.table.cue.position)
+    assert.ok(line.end.y > 510)
+  })
+
+  test(challenge + ' distinguishes leaving a cushion from a shallow approach', () => {
+    for (const angle of [-.1, 0, .1]) {
+      const game = new Game({ x: 400, y: 210.8 }, undefined, challenge)
+      const line = guide(game, angle, .2)
+      const { cue } = game.table
+      assert.equal(trace(game, angle, .2)[0], 'rail')
+      if (angle > 0) assert.ok(line.bank && line.bank.x < 402)
+      else assert.equal(line.bank, undefined)
+      assert.deepEqual(line.end, cue.position)
+    }
+  })
+}
+
+test('a separating cue and eight do not stop the guide on the first tick', () => {
+  const game = new Game(start, { x: 340.5, y: 490 })
+  const line = guide(game, 89.9, .2)
+  assert.deepEqual(trace(game, 89.9, .2), ['eight'])
+  assert.deepEqual(line.end, game.table.cue.position)
+})
+
+test('simultaneous cue contact with a rail and eight ends the guide without a bank', () => {
+  const game = new Game({ x: 400, y: 215 }, { x: 458, y: 211 })
+  const line = guide(game, 45, 1)
+  game.shoot(45, 1)
+  game.step()
+  assert.deepEqual(game.contacts.slice().sort(), ['eight', 'rail'])
+  assert.equal(line.bank, undefined)
+  assert.deepEqual(line.end, game.table.cue.position)
+})
+
+test('both ends of the barrel chain match the short guide and pay once at rest', () => {
+  for (const angle of [42.086, 32.086]) {
+    const game = trick()
+    const line = guide(game, angle, 1)
+    assert.ok(line.bank)
+    assert.equal(line.bursts.length, 2)
+    assert.equal(line.bursts[0].y, angle === 42.086 ? 600 : 380)
+    assert.deepEqual(guide(game, angle, .2).bursts, [])
+    assert.deepEqual(guide(game, 40.086, 1).bursts, [])
+    assert.equal(game.table.barrels.length, 2)
+    assert.equal(game.remaining, 3)
+    assert.ok(game.shoot(angle, 1))
+    let drops = 0
+    let blasts = 0
+    for (let i = 0; i < 1200 && game.state === 'rolling'; i++) {
+      assert.equal(game.score, 0)
+      assert.equal(game.claimed, 0)
+      game.step()
+      drops += game.contacts.filter(c => c === 'bounty').length
+      blasts += game.contacts.filter(c => c === 'barrel').length
+      if (game.contacts.includes('barrel')) {
+        assert.deepEqual(game.bursts, line.bursts)
+        assert.equal(game.table.barrels.length, 0)
+        assert.ok(game.table.targets.every(b => Math.abs(b.speed - 12) < 1e-9))
+      }
+    }
+    assert.equal(blasts, 2)
+    assert.equal(drops, 2)
+    assert.equal(game.state, 'won')
+    for (let i = 0; i < 300; i++) game.step()
+    assert.equal(game.claimed, 2)
+    assert.equal(game.score, 295)
+    assert.deepEqual(game.last, { bounty: 200, bank: 25, barrel: 20, chain: 50, total: 295 })
+  }
+})
+
+test('only distinct approach cushions pay on a scoring stroke', () => {
+  const first = new Game()
+  trace(first, 42.086)
+  assert.equal(first.score, 125)
+  for (const [angle, bank, prefix] of [
+    [40.086, 0, ['rail', 'rail', 'rail']],
+    [32.286, 0, ['jaw', 'barrel']],
+    [16.186, 25, ['rail', 'jaw', 'rail', 'eight']],
+    [27.886, 50, ['rail', 'rail', 'barrel']],
+  ]) {
+    const game = trick()
+    assert.deepEqual(trace(game, angle).slice(0, prefix.length), prefix)
+    assert.equal(game.last.bank, bank)
+    if (angle === 40.086) assert.equal(game.score, 0)
+  }
+})
+
+test('two separate clears retain points and surviving bodies without a pocket chain', () => {
+  const game = trick()
+  assert.deepEqual(trace(game, 25.086), ['rail', 'eight', 'bounty'])
+  assert.equal(game.state, 'ready')
+  assert.equal(game.score, 125)
+  assert.equal(game.claimed, 1)
+  assert.equal(game.table.targets.length, 1)
+  assert.equal(game.table.barrels.length, 2)
+  const line = guide(game, 29.086, 1)
+  assert.equal(game.score, 125)
+  trace(game, 29.086)
+  assert.equal(game.state, 'won')
+  assert.equal(game.last.chain, 0)
+  assert.equal(game.score, 270)
+  assert.equal(game.remaining, 1)
+  assert.ok(line.bank)
+  assert.deepEqual(line.bursts, game.bursts)
+})
+
+test('spent barrels stay gone through a scratch and reset on retry', () => {
+  const game = trick()
+  trace(game, 23.286)
+  assert.equal(game.table.barrels.length, 0)
+  assert.equal(game.claimed, 1)
+  assert.equal(game.score, 145)
+  Matter.Body.setPosition(game.table.cue, pockets[0])
+  assert.deepEqual(trace(game, 0), ['scratch'])
+  assert.equal(game.table.barrels.length, 0)
+  assert.equal(game.score, 145)
+  assert.equal(game.last.total, 0)
+  game.retry()
+  assert.equal(game.score, 0)
+  assert.equal(game.claimed, 0)
+  assert.equal(game.table.targets.length, 2)
+  assert.equal(game.table.barrels.length, 2)
+})
+
+test('pause freezes a live blast, retry discards all pending credit, last shot wins', () => {
+  const game = trick()
+  game.shoot(42.086, 1)
+  for (let i = 0; i < 200 && !game.flashTicks; i++) game.step()
+  assert.equal(game.flashTicks, 36)
+  game.paused = true
+  const before = game.table.targets.map(b => ({ ...b.position }))
+  for (let i = 0; i < 300; i++) game.step()
+  assert.deepEqual(game.table.targets.map(b => b.position), before)
+  assert.equal(game.flashTicks, 36)
+  game.retry()
+  assert.equal(game.flashTicks, 0)
+  assert.equal(game.paused, false)
+  assert.deepEqual(game.bursts, [])
+  for (let i = 0; i < 2; i++) assert.deepEqual(trace(game, 36.086), ['scratch'])
+  trace(game, 42.086)
+  assert.equal(game.remaining, 0)
+  assert.equal(game.state, 'won')
+  assert.equal(game.score, 295)
+})
+
+test('scratch returns clear of both eights and barrels when all old spots are blocked', () => {
+  const game = trick()
+  const { cue, targets, barrels } = game.table
+  Matter.Body.setPosition(cue, { x: 800, y: 320 })
+  Matter.Body.setPosition(targets[0], { x: 394, y: 450 })
+  Matter.Body.setPosition(targets[1], { x: 394, y: 554 })
+  Matter.Body.setPosition(barrels[0], { x: 394, y: 362 })
+  assert.deepEqual(trace(game, 90), ['scratch'])
+  const origin = game.table.cue.position
+  assert.deepEqual(origin, { x: 394, y: 618 })
+  for (const body of [...game.table.targets, ...game.table.barrels]) {
+    assert.ok(Math.hypot(origin.x - body.position.x, origin.y - body.position.y) > radius + body.circleRadius)
+  }
+  const line = guide(game, 0, .2)
+  assert.deepEqual(trace(game, 0, .2), [])
+  assert.deepEqual(game.table.cue.position, line.end)
+})
+
+test('simultaneous contacts consume each barrel once, with one push per ball', () => {
+  const game = trick()
+  const { targets, barrels } = game.table
+  for (const [i, target] of targets.entries()) {
+    Matter.Body.setPosition(target, { x: barrels[i].position.x + 60, y: barrels[i].position.y })
+  }
+  const line = guide(game, 0, .1)
+  assert.deepEqual(line.bursts, [])
+  game.shoot(0, .1)
+  game.step()
+  assert.deepEqual(game.contacts, ['barrel', 'barrel'])
+  assert.equal(game.table.barrels.length, 0)
+  assert.ok(targets.every(b => Math.abs(b.speed - 12) < 1e-9))
+  for (let i = 0; i < 1200 && game.state === 'rolling'; i++) {
+    game.step()
+    assert.ok(!game.contacts.includes('barrel'))
+  }
+  assert.equal(game.state, 'ready')
+  assert.deepEqual(line.end, game.table.cue.position)
+  assert.equal(game.score, 0)
+})
+
+test('both targets and a scratch on one tick settle exactly one chain', () => {
+  const game = trick()
+  const { cue, targets } = game.table
+  Matter.Body.setPosition(cue, pockets[0])
+  Matter.Body.setPosition(targets[0], pockets[2])
+  Matter.Body.setPosition(targets[1], pockets[5])
+  assert.deepEqual(trace(game, 0).sort(), ['bounty', 'bounty', 'scratch'])
+  assert.equal(game.state, 'won')
+  assert.equal(game.score, 250)
+  assert.equal(game.claimed, 2)
+  assert.deepEqual(game.table.cue.position, start)
+})
+
+test('a barrel outside blast reach survives and an overlapping ball gets one kick', () => {
+  const game = trick()
+  const { cue, barrels, targets } = game.table
+  Matter.Body.setPosition(barrels[1], { x: 1080, y: 365 })
+  Matter.Body.setPosition(cue, { x: 1010, y: 600 })
+  Matter.Body.setPosition(targets[0], { x: 1080, y: 480 })
+  game.shoot(0, 1)
+  game.step()
+  assert.deepEqual(game.contacts, ['barrel'])
+  assert.equal(game.table.barrels.length, 1)
+  assert.ok(Math.abs(targets[0].speed - 12) < 1e-9)
+  assert.equal(targets[1].speed, 0)
+})
