@@ -31,7 +31,18 @@ function ball(label: string, position: Point) {
   }, 64)
 }
 
-export type Challenge = 'First bank' | 'Trick shots'
+export const challenges = ['First bank', 'Trick shots', 'Silver Bell', 'Iron Horse'] as const
+export type Challenge = typeof challenges[number]
+type Obstacle = (Point & { radius: number }) | (Point & { width: number, height: number })
+export const obstacles: Record<Challenge, Obstacle[]> = {
+  'First bank': [post],
+  'Trick shots': [post],
+  'Silver Bell': [{ x: 695, y: 505, radius: 52 }, { x: 945, y: 520, radius: 52 }],
+  'Iron Horse': [{ x: 735, y: 582, width: 56, height: 286 }],
+}
+function massRatio(challenge: Challenge) {
+  return challenge === 'Silver Bell' ? .5 : challenge === 'Iron Horse' ? 2 : 1
+}
 export const barrelRadius = 38
 export const reach = 234
 type Rack = { marks: Point[], barrels: Point[] }
@@ -41,13 +52,21 @@ const racks: Record<Challenge, Rack> = {
     marks: [{ x: 1240, y: 705.6 }, { x: 1282, y: 291.8 }],
     barrels: [{ x: 1080, y: 600 }, { x: 1120, y: 380 }],
   },
+  'Silver Bell': { marks: [{ x: 1040, y: 569 }], barrels: [] },
+  'Iron Horse': { marks: [{ x: 1300, y: 733 }], barrels: [] },
 }
 
-function createTable(origin: Point, marks: Point[], kegs: Point[]) {
+function createTable(origin: Point, marks: Point[], kegs: Point[], challenge: Challenge) {
   const engine = Engine.create()
   engine.gravity.scale = 0
   const cue = ball('cue', origin)
   const targets = marks.map(mark => ball('eight', mark))
+  for (const target of targets) Body.setMass(target, cue.mass * massRatio(challenge))
+  const blocks = obstacles[challenge].map(block => {
+    const options = { isStatic: true, label: 'post' }
+    return 'radius' in block ? Bodies.circle(block.x, block.y, block.radius, options, 64)
+      : Bodies.rectangle(block.x, block.y, block.width, block.height, options)
+  })
   const barrels = kegs.map(({ x, y }) => Bodies.circle(x, y, barrelRadius,
     { label: 'barrel', isStatic: true, isSensor: true }, 64))
   const rails = cushions.map(vertices => {
@@ -57,7 +76,7 @@ function createTable(origin: Point, marks: Point[], kegs: Point[]) {
   const sensors = pockets.map(({ x, y }) =>
     Bodies.circle(x, y, 15, { isStatic: true, isSensor: true, label: 'pocket' }))
   Composite.add(engine.world, [
-    ...rails, ...sensors, Bodies.circle(post.x, post.y, post.radius, { isStatic: true, label: 'post' }, 64),
+    ...rails, ...sensors, ...blocks,
     cue, ...targets, ...barrels,
   ])
   return { engine, cue, targets, barrels, get target() { return this.targets[0] } }
@@ -115,7 +134,7 @@ export class Game {
   get pocketed() { return this.table.targets.length === 0 }
 
   private layout(origin: Point, marks: Point[], barrels: Point[]) {
-    const table = createTable(origin, marks, barrels)
+    const table = createTable(origin, marks, barrels, this.challenge)
     const { engine, cue } = table
     Events.on(engine, 'collisionStart', ({ pairs }) => {
       // A simultaneous target and rail contact is not a preceding bank.

@@ -27,13 +27,28 @@
           <div class="pitch">
             <small>Ködade Arcade</small>
             <h1><img src="./assets/brand/wordmark.svg" alt="Bankshot Bandit" /></h1>
-            <p>Three shots at the Copper Spur.<br />Bank around the brass post.</p>
+            <p>Three shots at the Copper Spur.<br />Win either table to open Silver Bell.</p>
             <div class="challenges">
               <button class="gold" id="play"><svg aria-hidden="true"><use href="/icons/controls.svg#play"/></svg>Play the Copper Spur</button>
               <button id="trick"><svg aria-hidden="true"><use href="/icons/instruments.svg#barrel"/></svg>Trick shots · Two eights</button>
             </div>
           </div>
         </div>
+        <section class="circuit" aria-label="Saloon circuit">
+          <div><small>01 · Copper Spur</small>
+            <p>First bank · <span id="play-best"></span></p>
+            <p>Trick shots · <span id="trick-best"></span></p>
+          </div>
+          <div><small>02 · Silver Bell</small>
+            <button id="silver" disabled>Play Silver Bell</button>
+            <p id="silver-best"></p>
+          </div>
+          <div><small>03 · Iron Horse</small>
+            <button id="iron" disabled>Play Iron Horse</button>
+            <p id="iron-best"></p>
+          </div>
+        </section>
+        <p id="storage" role="status"></p>
         <figure>
           <img src="./assets/brand/first-bank.png" alt="Example shot banking off the top cushion just left of the center pocket." />
           <figcaption>
@@ -43,10 +58,10 @@
           </figcaption>
         </figure>
       </section>
-      <section id="game" hidden aria-label="Copper Spur pool table">
+      <section id="game" hidden aria-labelledby="saloon challenge">
         <header>
           <div class="name"><img src="./assets/brand/mark.svg" alt="Bankshot Bandit" />
-            <div><small id="challenge">First bank</small><h2>Copper Spur</h2></div>
+            <div><small id="challenge">First bank</small><h2 id="saloon">Copper Spur</h2></div>
           </div>
           <div class="wanted"><svg aria-hidden="true"><use href="/icons/instruments.svg#bounty"/></svg><span>Wanted <b id="count">0 / 1</b><br>Score <b id="score">0</b></span></div>
           <div class="shots"><small>Shots left</small><div><strong id="left">03</strong><span id="pips" aria-hidden="true"></span></div></div>
@@ -56,7 +71,7 @@
             <button id="retry" aria-label="Retry" title="Retry"><svg aria-hidden="true"><use href="/icons/controls.svg#restart"/></svg></button>
           </div>
         </header>
-        <canvas width="1520" height="828" tabindex="0" aria-label="Aim on the Copper Spur" aria-describedby="controls"></canvas>
+        <canvas width="1520" height="828" tabindex="0" aria-label="Aim on the Copper Spur" aria-describedby="controls rules"></canvas>
         <div class="footer">
           <label>Power <meter id="power" min="0" max="1" value="0"></meter><span id="percent">0%</span></label>
           <p role="status" id="status"></p>
@@ -73,6 +88,7 @@
         <img src="./assets/brand/mark.svg" alt="" />
         <h2 id="title"></h2><p id="summary"></p><p id="receipt"></p>
         <button class="gold" id="action" autofocus>Resume</button>
+        <button id="next" hidden></button>
         <button id="home">Back to saloon</button>
       </dialog>
     </main>

@@ -1,4 +1,5 @@
-import { Game, shots, tick } from './game/table.ts'
+import { Circuit } from './game/circuit.ts'
+import { challenges, Game, shots, tick, type Challenge } from './game/table.ts'
 import { renderer, view } from './render.ts'
 import './style.css'
 
@@ -7,9 +8,43 @@ const canvas = document.querySelector('canvas')!
 const draw = renderer(canvas)
 const modal = document.querySelector('dialog')!
 const powerMeter = document.querySelector('meter')!
-const initialAngle = 40.086
+const circuit = new Circuit(() => window.localStorage)
+const buttons: Record<Challenge, string> = {
+  'First bank': 'play', 'Trick shots': 'trick', 'Silver Bell': 'silver', 'Iron Horse': 'iron',
+}
+const trickRules = byId('rules').textContent
+const rules: Record<Challenge, string> = {
+  'First bank': '',
+  'Trick shots': trickRules,
+  'Silver Bell': 'The silver eight weighs half as much as the cue and runs farther. Bank off the bottom rail left of center to slip past the twin bumpers.',
+  'Iron Horse': 'The red-striped eight weighs twice as much as the cue. Bank above the timber at full power to drive it into the lower right.',
+}
+function bestLabel(name: Challenge) {
+  const best = circuit.best(name)
+  return best ? `Best ${best.score} · ${best.used} shot${best.used === 1 ? '' : 's'}` : 'No clear yet'
+}
+function standings() {
+  for (const name of challenges) {
+    const id = buttons[name]
+    const open = circuit.open(name)
+    byId(id).toggleAttribute('disabled', !open)
+    byId(id + '-best').textContent = open ? bestLabel(name)
+      : name === 'Silver Bell' ? 'Locked · Win either Copper Spur table' : 'Locked · Win Silver Bell'
+  }
+  if (modal.open && game.state === 'won') receipt()
+  byId('storage').textContent = circuit.unsaved.size
+    ? 'Session only for ' + [...circuit.unsaved].join(', ') + '. Existing saves left untouched.' : ''
+}
+window.addEventListener('storage', event => {
+  if (event.key?.startsWith('bankshot-bandit:')) {
+    circuit.refresh()
+    standings()
+  }
+})
+standings()
+const initialAngle = (name: Challenge) => name === 'Silver Bell' ? 318.086 : 40.086
 const game = new Game()
-let angle = initialAngle
+let angle = initialAngle(game.challenge)
 let power = 0
 let drag: { id: number, x: number, y: number, scaleX: number, scaleY: number } | undefined
 let charge: number | undefined
@@ -53,7 +88,13 @@ function hud() {
   byId('pips').innerHTML = '<i></i>'.repeat(game.remaining)
   byId('count').textContent = game.claimed + ' / ' + game.goal
   byId('score').textContent = String(game.score)
-  byId('challenge').textContent = game.challenge
+  const silver = game.challenge === 'Silver Bell'
+  const iron = game.challenge === 'Iron Horse'
+  const saloon = silver || iron ? game.challenge : 'Copper Spur'
+  byId('saloon').textContent = saloon
+  canvas.setAttribute('aria-label', 'Aim on the ' + saloon)
+  byId('challenge').textContent = silver ? 'Light eight' : iron ? 'Heavy eight' : game.challenge
+  byId('rules').textContent = rules[game.challenge]
   byId('rules').hidden = game.challenge === 'First bank'
 }
 
@@ -68,17 +109,34 @@ function cancel() {
 }
 
 function restart(challenge = game.challenge) {
+  if (!circuit.open(challenge)) return
   cancel()
   game.retry(challenge)
-  angle = initialAngle
+  angle = initialAngle(challenge)
   elapsed = stroke = 0
   byId('intro').hidden = true
   byId('game').hidden = false
   modal.close()
   hud()
-  status(challenge === 'First bank' ? 'Bank around the post. Pocket the eight.' : 'Bank into a barrel. Clear both eights.')
+  status({
+    'First bank': 'Bank around the post. Pocket the eight.',
+    'Trick shots': 'Bank into a barrel. Clear both eights.',
+    'Silver Bell': 'Bank low. The silver eight runs far.',
+    'Iron Horse': 'Bank high. Hit the heavy eight hard.',
+  }[challenge])
   canvas.focus({ preventScroll: true })
   window.scrollTo(0, 0)
+}
+
+function receipt() {
+  const won = game.state === 'won'
+  const { bounty, bank, chain, barrel } = game.last
+  const bonuses = [bounty && `Bounty +${bounty}`, bank && `Bank +${bank}`,
+    barrel && `Barrels +${barrel}`, chain && `Chain +${chain}`].filter(Boolean)
+  const detail = bonuses.length ? 'Last shot · ' + bonuses.join(' · ') : ''
+  const record = won ? bestLabel(game.challenge) + (circuit.unsaved.has(game.challenge) ? ' (session only)' : '') : ''
+  const complete = won && game.challenge === 'Iron Horse' ? 'Circuit complete!' : ''
+  byId('receipt').textContent = game.paused ? '' : [`Score ${game.score}`, detail, record, complete].filter(Boolean).join('\n')
 }
 
 function showMenu() {
@@ -88,11 +146,11 @@ function showMenu() {
   const used = shots - game.remaining
   byId('summary').textContent = game.paused ? 'Your table is waiting.'
     : (game.scratched ? 'Scratch. ' : '') + used + (used === 1 ? ' shot used' : ' shots used')
-  const { bounty, bank, chain, barrel } = game.last
-  const bonuses = [bounty && `Bounty +${bounty}`, bank && `Bank +${bank}`,
-    barrel && `Barrels +${barrel}`, chain && `Chain +${chain}`].filter(Boolean)
-  const detail = bonuses.length ? 'Last shot · ' + bonuses.join(' · ') : ''
-  byId('receipt').textContent = game.paused ? '' : [`Score ${game.score}`, detail].filter(Boolean).join('\n')
+  const next = game.challenge === 'Silver Bell' ? 'Iron Horse' : 'Silver Bell'
+  byId('next').hidden = !won || game.challenge === 'Iron Horse'
+  byId('next').textContent = 'Next · ' + next
+  byId('next').onclick = () => restart(next)
+  receipt()
   byId('action').textContent = game.paused ? 'Resume' : 'Play again'
   modal.showModal()
 }
@@ -104,8 +162,7 @@ function pause() {
   showMenu()
 }
 
-byId('play').onclick = () => restart('First bank')
-byId('trick').onclick = () => restart('Trick shots')
+for (const name of challenges) byId(buttons[name]).onclick = () => restart(name)
 byId('retry').onclick = () => restart()
 byId('pause').onclick = pause
 byId('mute').onclick = () => {
@@ -120,7 +177,7 @@ byId('home').onclick = () => {
   modal.close()
   byId('game').hidden = true
   byId('intro').hidden = false
-  byId(game.challenge === 'First bank' ? 'play' : 'trick').focus()
+  byId(buttons[game.challenge]).focus()
 }
 byId('action').onclick = () => {
   if (!game.paused) return restart()
@@ -225,7 +282,8 @@ function simulate() {
     const pocket = contact === 'scratch' || contact === 'bounty'
     sound(contact === 'barrel' ? 100 : pocket ? 150 : contact === 'eight' ? 760 : 350, pocket ? .18 : .07)
     status({
-      barrel: 'Barrel blast!', rail: 'Cushion!', jaw: 'Pocket jaw', post: 'Brass post',
+      barrel: 'Barrel blast!', rail: 'Cushion!', jaw: 'Pocket jaw',
+      post: game.challenge === 'Silver Bell' ? 'Silver bumper' : game.challenge === 'Iron Horse' ? 'Timber' : 'Brass post',
       eight: 'Eight struck', scratch: 'Scratch!', bounty: 'Eight pocketed!',
     }[contact])
   }
@@ -234,7 +292,13 @@ function simulate() {
   if (game.state === 'ready') {
     const earned = game.last.total ? `+${game.last.total} points` : ''
     status([game.scratched && 'Scratch! Cue returned.', earned].filter(Boolean).join(' ') || 'Miss. Line up another shot.')
-  } else showMenu()
+  } else {
+    if (game.state === 'won') {
+      circuit.finish(game)
+      standings()
+    }
+    showMenu()
+  }
 }
 
 function angleLabel() {

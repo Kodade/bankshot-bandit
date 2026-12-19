@@ -1,4 +1,4 @@
-import { barrelRadius, reach, cushions, guide, pockets, post, radius, type Game, type Point } from './game/table.ts'
+import { barrelRadius, reach, cushions, guide, pockets, obstacles, radius, type Game, type Point } from './game/table.ts'
 
 export const view = { x: 40, y: 110, width: 1520, height: 828 }
 type Paint = string | CanvasGradient
@@ -85,12 +85,38 @@ export function renderer(canvas: HTMLCanvasElement) {
     for (const y of [354, 524, 694]) {
       for (const x of [74, 1526]) diamond(x, y, 5, 11)
     }
-    const { x, y, radius: r } = post
-    disk(x + 3, y + 9, r + 3, '#042822aa')
-    disk(x, y + 5, r, '#612e11', '#341809', 4)
-    disk(x, y, r, shine(x, y, r, ['#fff3b0', '#ffb84e', '#874110']), '#ffd37a', 3)
-    disk(x, y, r - 7, 'transparent', '#873f15', 3)
-    star(x, y, 23, '#a95919')
+  }
+
+  function blockers(game: Game) {
+    for (const block of obstacles[game.challenge]) {
+      const { x, y } = block
+      if ('width' in block) {
+        const { width, height } = block
+        ctx.beginPath()
+        ctx.rect(x - width / 2, y - height / 2, width, height)
+        fill('#51200e', '#d58a3b', 4)
+        ctx.fillStyle = '#874110'
+        ctx.fillRect(x - 15, y - height / 2, 6, height)
+        for (const dy of [-110, 110]) {
+          ctx.fillStyle = '#17181a'
+          ctx.fillRect(x - width / 2, y + dy - 16, width, 32)
+          disk(x, y + dy, 9, '#bab7aa', '#49433d')
+        }
+        continue
+      }
+      const r = block.radius
+      if (game.challenge === 'Silver Bell') {
+        disk(x, y, r, shine(x, y, r, ['#fff', '#a4c5d3', '#374357']), '#dae8ef', 4)
+        disk(x, y, r - 10, 'transparent', '#374357', 4)
+        disk(x, y, 17, '#374357', '#fff', 3)
+        continue
+      }
+      disk(x + 3, y + 9, r + 3, '#042822aa')
+      disk(x, y + 5, r, '#612e11', '#341809', 4)
+      disk(x, y, r, shine(x, y, r, ['#fff3b0', '#ffb84e', '#874110']), '#ffd37a', 3)
+      disk(x, y, r - 7, 'transparent', '#873f15', 3)
+      star(x, y, 23, '#a95919')
+    }
   }
   bed()
   const background = document.createElement('canvas')
@@ -172,6 +198,7 @@ export function renderer(canvas: HTMLCanvasElement) {
   return (game: Game, angle: number, power: number, stroke = 0) => {
     ctx.clearRect(view.x, view.y, view.width, view.height)
     ctx.drawImage(background, view.x, view.y)
+    blockers(game)
     const { cue, targets, barrels } = game.table
     if (game.state === 'ready') aim(game, angle, power)
     const { x, y } = cue.position
@@ -182,6 +209,11 @@ export function renderer(canvas: HTMLCanvasElement) {
       const { x, y } = target.position
       disk(x + 3, y + 6, radius, '#00131088')
       disk(x, y, radius, shine(x, y, radius, ['#49433d', '#17181a', '#040507']))
+      if (game.challenge === 'Silver Bell') disk(x, y, 24, '#a4c5d3', '#fff', 4)
+      if (game.challenge === 'Iron Horse') {
+        ctx.fillStyle = '#db452a'
+        ctx.fillRect(x - 25, y - 10, 50, 20)
+      }
       disk(x, y, 17, '#ffebc2')
       ctx.fillStyle = '#17181a'
       ctx.textAlign = 'center'

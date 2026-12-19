@@ -37,6 +37,12 @@ The guide follows the cue center to its first contact, then shows a short outgoi
 - **Obstacles** — Brass posts have a raised rim and a visible foot. Use banded wooden barrels for M2. Make the difference between a fixed post and a reactive barrel obvious in grayscale.
 - **Chalk** — Use a dashed ivory line about 3.5 reference pixels wide with a hollow ghost at the first bank. End it well before the target. Do not draw a guaranteed route to the pocket.
 
+## Saloon circuit
+
+Keep both Copper Spur starts in the painting. Show the three stops in order below it, with each record or the win needed to open the table. Keep Play again focused on results and offer Next after a qualifying clear.
+
+Pair Silver Bell’s twin round bumpers with a pale silver eight. Give Iron Horse a straight timber with iron straps and a red stripe on the heavy eight. Keep the star, dashed ring and cream roundel on both. Draw from the [shared obstacle coordinates](src/game/table.ts) and explain the difference in mass beside the table. See the [verification traces](docs/PLAN.md#saloon-circuit-verification).
+
 ## Identity and assets
 
 [The Bandit](assets/brand/mark.svg) wears a low caramel hat, a single brass star and a red scarf. Keep the 8 readable. Use the full mascot in menus and result screens. On the table use the circular eight without the costume. The simplified tab icon drops the star.

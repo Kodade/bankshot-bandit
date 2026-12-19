@@ -2,11 +2,11 @@
 
 # Bankshot Bandit
 
-Three shots at the Copper Spur. Bank around the brass post or set off a pair of barrels.
+Three saloons, three shots per table. Bank around the brass post, set off barrels and learn how the silver and iron eights roll.
 
 **Single-player** · TypeScript · Vite · Canvas 2D · Matter.js · [MIT](LICENSE)
 
-**First bank** and **Trick shots** are playable locally. There is no published build yet.
+The **Saloon circuit** is playable locally. There is no published build yet.
 
 [Design guide](DESIGN.md) · [Copper Spur table concept](assets/brand/first-bank.png) · [Social card](public/bankshot-bandit-social.png)
 
@@ -25,6 +25,15 @@ Each release with power costs one shot. Wait for all balls to stop. After a scra
 Hit either banded barrel with a ball to set off both. Each barrel fires once. Balls inside the dashed gold circles fly away from the nearest blast. The guide checks for a direct barrel hit or one after a single bank. It assumes full power until you start pulling or charging.
 
 Each eight pays 100 points. On a shot that pockets at least one eight, add 25 per distinct cushion the cue banks off before it hits an eight or barrel, plus 10 per barrel fired. Jaws and the brass post pay nothing. Sink both eights in one shot for 50 extra. The score updates when the table settles. Retry resets the current challenge. Choose **Back to saloon** from pause or results to switch challenges.
+
+## Saloon circuit
+
+Win **First bank** or **Trick shots** to open **Silver Bell**. Choose **Next** after a win or **Back to saloon** to see the open tables and best results. Win Silver Bell to open **Iron Horse**. Each table starts with three fresh shots.
+
+- **Silver Bell** — The silver eight weighs half as much as the cue. Bank below the twin bumpers. From 318.086°, tap Down three times to 315.086° and shoot at 100% to pocket it in the upper right for 125.
+- **Iron Horse** — The red-striped eight weighs twice as much as the cue. Bank above the timber. From 40.086°, tap Up three times to 43.086° and shoot at 100% to pocket it in the lower right for 125.
+
+The browser saves each table’s highest winning score locally, breaking ties in favor of fewer shots. Other tabs on the same origin update their records and unlocks as you play. Retry starts a new game and keeps your best. A **session only** notice means that table’s new results may disappear on reload because storage is unavailable or the saved record could not be safely updated.
 
 ## Run locally
 
@@ -55,7 +64,7 @@ For a two-shot clear, retry and tap Down 15 times for 25.086°. Shoot at full po
 
 - **M1** · First bank (playable)
 - **M2** · Trick shots (playable)
-- **M3** · Saloon circuit
+- **M3** · Saloon circuit (playable)
 - **M4** · Pocket edition
 
 See the [build plan](docs/PLAN.md) for dependencies, the [issue tracker](https://github.com/Kodade/bankshot-bandit/issues) for active work and the [orchestrator handoff](docs/HANDOFF.md) to start development.

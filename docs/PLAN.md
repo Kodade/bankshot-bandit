@@ -6,7 +6,7 @@
 
 At the Copper Spur, a brass post blocks your last shot. Bank the ivory cue ball off the long rail, catch the marked eight squarely and send it into the corner pocket before you run out of shots.
 
-M1 and M2 are playable locally. Record a reproducible playtest before adding content. Keep human feedback separate from automated results.
+M1 through M3 are playable locally. Record a reproducible playtest before adding content. Keep human feedback separate from automated results.
 
 ## Delivery order
 
@@ -72,6 +72,27 @@ At rest, each distinct pocketed eight pays 100. A scoring shot earns 25 per dist
 **Automated checks · 2026-12-19** — Node 24 traces cover both barrel orders, simultaneous triggers and pockets, radius limits, repeated cushions, no points on misses, delayed credit, retry, pause, last-shot priority and blocked scratch returns. Chrome 159 on macOS played the production build with a mouse at 1280 × 800 and emulated touch at 320 × 568 and 667 × 375. Full-power 42.086° drags won First bank and scored 295 in Trick shots. Desktop keyboard checks included the 270-point two-shot clear, pause during travel and replay.
 
 A separate simulation sweep started 360 fresh Trick shots racks at 40.086° plus each whole degree from 0 through 359. Each follow-up added 17° at full power until a win or loss. All 880 shots settled within 669 ticks, all 158 scratches returned clear and all 101 highlighted barrel sequences matched play. Chrome also showed the right bank and both blast circles on the 334.086° follow-up and awarded 145 points.
+
+### Saloon circuit verification
+
+Either Copper Spur win opens Silver Bell. Clearing Silver Bell opens Iron Horse. All four tables share the three-shot limit, cue position, rails, pocket sensors, input and settlement rules. Use **Next** after a win or choose an open table from the saloon screen. Replay keeps the current layout and restores its opening aim.
+
+| Table | Obstacle and eight | Full-power trace |
+| --- | --- | --- |
+| Silver Bell | Round bumpers of radius 52 at (695, 505) and (945, 520). Half-mass eight at (1040, 569). | From 318.086° press Down three times. Bank near (745.36, 837.20) at 315.086° and sink the eight in the upper right for 125. |
+| Iron Horse | Timber centered at (735, 582), 56 wide and 286 tall. Double-mass eight at (1300, 733). | From 40.086° press Up three times. Bank near (696.43, 210.80) at 43.086° and sink the eight in the lower right for 125. |
+
+At 90% power the silver shot still clears and the iron shot stops short. The [circuit tests](../tests/circuit.test.mjs) compare the chalk and the actual first bank, rebound endpoint and direct obstacle contacts. The same mass and obstacle definitions apply on follow-up shots and in the guide.
+
+Each new best uses a localStorage key named `bankshot-bandit:<challenge>:<score>:<used>`, for example `bankshot-bandit:Trick shots:295:1`. The set of possible scores and shot counts is finite. Simultaneous finishes with different results write separate keys, even when both tabs see stale data. The game compares all matching records, including existing `bankshot-bandit:<challenge>` saves, and leaves earlier records in place. Storage events refresh standings and open win receipts without moving focus or changing play.
+
+A version 1 record contains exactly `version`, `score` and `used`. Only settled wins qualify. Higher points win, then fewer shots. A valid clear opens its table, the earlier stops and the next stop. This keeps later progress accessible if an earlier record is damaged. Unsupported versions, unexpected fields, invalid values and unreadable data stay untouched. Affected tables keep new results in memory until reload. The tests cover fresh starts, either unlock route, lost games, reload, concurrent writes in both orders including ties, version and format errors, blocked access and failed writes.
+
+**Automated checks · 2026-12-19** — Node 24 passed 58 tests. Chrome 159 on macOS played the production build with keyboard at 1280 × 800, mouse at 1024 × 768 and emulated touch at 320 × 568 and 667 × 375. Each run cleared First bank, Silver Bell and Iron Horse in sequence, reloaded with the circuit open and cleared Trick shots for 295. Desktop checks also covered a subsequent 270-point finish retaining 295, focus on replay and return, blur pause, retry while rolling and a blocked localStorage getter with session progression.
+
+In two same-origin Chrome tabs at 1024 × 768, both Trick shots finishes read empty storage before the 295-point one-shot result was written first and the 270-point two-shot result last. The second receipt kept its own 270 score and showed the 295 best, which survived reload. A First bank win enabled Silver Bell in the other tab without moving focus. Silver Bell and Iron Horse wins left the other tab’s active aim, shot count and score unchanged.
+
+A separate sweep started 360 racks per new table, one per whole degree plus 0.086°, adding 17° per follow-up at full power. All 1,072 Silver Bell shots and 1,078 Iron Horse shots settled within 534 ticks. First cue contacts before a scratch matched the guide. The comparison skips contacts on the scratch tick because the guide stops before the sensor and the cue can already be back at its return spot.
 
 **Still unverified** — Human play, physical touch hardware, audio quality and device frame timing.
 
