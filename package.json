@@ -1,0 +1,22 @@
+{
+  "name": "bankshot-bandit",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build && node -e \"require('node:fs').copyFileSync('node_modules/matter-js/LICENSE', 'dist/matter-js-LICENSE.txt')\"",
+    "preview": "vite preview",
+    "lint": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "typescript": "~7.0.2",
+    "vite": "^8.4.3",
+    "@types/matter-js": "^0.20.2"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "matter-js": "^0.20.0"
+  }
+}
