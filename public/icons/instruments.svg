@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="cue" viewBox="0 0 24 24"><path d="M3 21 17 4 20 7 3 21Z M15 7 18 9M21 16A3 3 0 1 1 15 16A3 3 0 1 1 21 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+  <symbol id="bank" viewBox="0 0 24 24"><path d="M2 4H22 M3 19 11 8 21 19 M15 19H21V13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+  <symbol id="bounty" viewBox="0 0 24 24"><path d="M12 2 15 9 22 10 17 15 18 22 12 18 6 22 7 15 2 10 9 9Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+  <symbol id="barrel" viewBox="0 0 24 24"><path d="M5 3H19Q23 12 19 21H5Q1 12 5 3Z M3 7H21 M3 17H21 M10 4V20M14 4V20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+  <symbol id="pocket" viewBox="0 0 24 24"><path d="M3 21V3H21M20 14A6 6 0 1 1 8 14A6 6 0 1 1 20 14 M10 10 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+  <symbol id="power" viewBox="0 0 24 24"><path d="M3 20V15H6V20ZM10 20V10H13V20ZM17 20V4H20V20Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+</svg>

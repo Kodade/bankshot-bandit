@@ -17,6 +17,8 @@ scripts/accept.sh
 
 ## Architecture
 
+Use the [design guide](DESIGN.md) for the Copper Spur, HUD and website. Draw the table and guide from the same collision geometry. The illustrated bank is a tuning reference.
+
 `index.html` hosts the page. `src/main.ts` owns rendering. Keep rules in `src/game/` with no DOM dependency. Use `tests/` for repeatable input traces.
 
 Matter.js handles contacts on a fixed tick. Canvas draws the same table coordinates at every size. Use tagged pocket sensors and settle scoring once per shot after all moving balls slow down.
