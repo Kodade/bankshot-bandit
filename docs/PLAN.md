@@ -6,7 +6,7 @@
 
 At the Copper Spur, a brass post blocks your last shot. Bank the ivory cue ball off the long rail, catch the marked eight squarely and send it into the corner pocket before you run out of shots.
 
-M1 is playable locally. Record a reproducible playtest before adding content. Keep human feedback separate from automated results.
+M1 and M2 are playable locally. Record a reproducible playtest before adding content. Keep human feedback separate from automated results.
 
 ## Delivery order
 
@@ -50,7 +50,28 @@ Start with the cue at (394, 490), the eight at (1210, 632.3) and the brass post 
 
 To check mixed input at 1280 × 720, hold the pointer still on the cue, press Space, wait half a second and release the pointer. The page should stay put with all three shots available. Repeat with the arrow keys. Move the page with the wheel during a stationary drag and check that releasing still costs nothing.
 
-The scratch return uses the first clear spot at x = 394 and y = 490, 426 or 554. A sweep of 841 eight-ball positions within 56 pixels of the start on each axis, spaced four pixels apart, left the cue clear every time. The first contact of each subsequent full-power shot at 0° matched its preview. Recheck all occupied spots when adding more targets.
+The scratch return uses the first clear spot at x = 394 and y = 490, 426 or 554. A sweep of 841 eight-ball positions within 56 pixels of the start on each axis, spaced four pixels apart, left the cue clear every time. The first contact of each subsequent full-power shot at 0° matched its preview. M2 extends this search to additional clear spots at the head end when other balls or barrels block all three.
+
+### Trick shots verification
+
+Select **Trick shots** at the Copper Spur. The cue, post, pockets, three-shot budget and controls match First bank. Two wanted eights start at (1240, 705.6) and (1282, 291.8). The banded barrels at (1080, 600) and (1120, 380) have radius 38. Each reacts once to ball contact or another blast within 234 pixels, measured center to center. Both can fire in the same tick. Each surviving ball in range receives one outward velocity of 12 from the nearest barrel. Removed barrels stay gone until retry.
+
+The guide runs a separate copy of the resting layout at the selected power. The chalk still stops after a short rebound. To highlight a possible blast, the simulation checks the cue’s next contact after that bank. Later ricochets and indirect hits by an eight can still set off barrels.
+
+| Full-power input from 40.086° | Expected result |
+| --- | --- |
+| Up twice to 42.086° | Lower barrel then upper, both eights drop, 295 points |
+| Down eight times to 32.086° | Upper barrel then lower, same 295 points |
+| Down 15 times to 25.086°, then Up four times to 29.086° | One eight per shot, 125 + 145 = 270 |
+| Down four times, scratch twice without changing aim, Up six times | Third-shot clear, 295 points |
+
+To check a follow-up with an eight resting against the top cushion, start fresh and tap Down 77 times to 323.086°. Shoot at full power, wait for rest, then tap Up 11 times to 334.086° and shoot at full power again. On the second shot the eight touches the rail on tick 1. The guide marks the cue’s right bank at (1453.195, 476.528) on tick 40 and ends the chalk at (1185.565, 615.194) on tick 90. Both barrels light up in the preview and fire on tick 102. One eight drops on tick 145 for 145 points at rest.
+
+At rest, each distinct pocketed eight pays 100. A scoring shot earns 25 per distinct approach cushion, 10 per fired barrel and 50 for dropping both eights. Only cue contacts approaching a cushion faster than 0.1 along its normal before the first eight or barrel count. Jaw contacts, simultaneous banks and target hits, later rebounds and misses earn no rail bonus.
+
+**Automated checks · 2026-12-19** — Node 24 traces cover both barrel orders, simultaneous triggers and pockets, radius limits, repeated cushions, no points on misses, delayed credit, retry, pause, last-shot priority and blocked scratch returns. Chrome 159 on macOS played the production build with a mouse at 1280 × 800 and emulated touch at 320 × 568 and 667 × 375. Full-power 42.086° drags won First bank and scored 295 in Trick shots. Desktop keyboard checks included the 270-point two-shot clear, pause during travel and replay.
+
+A separate simulation sweep started 360 fresh Trick shots racks at 40.086° plus each whole degree from 0 through 359. Each follow-up added 17° at full power until a win or loss. All 880 shots settled within 669 ticks, all 158 scratches returned clear and all 101 highlighted barrel sequences matched play. Chrome also showed the right bank and both blast circles on the 334.086° follow-up and awarded 145 points.
 
 **Still unverified** — Human play, physical touch hardware, audio quality and device frame timing.
 

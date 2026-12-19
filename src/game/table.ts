@@ -9,7 +9,7 @@ export const pockets = [184, 864].flatMap(y => [120, 800, 1480].map(x => ({ x, y
 export const shots = 3
 export const maxSpeed = 14
 export type Point = Matter.Vector
-export type Contact = 'rail' | 'jaw' | 'post' | 'eight' | 'scratch' | 'bounty'
+export type Contact = 'rail' | 'jaw' | 'post' | 'eight' | 'scratch' | 'bounty' | 'barrel'
 
 // Each cushion tapers away from the cloth at both jaws.
 function cushion(x: number, y: number, length: number, dx: number, dy: number) {
@@ -31,11 +31,25 @@ function ball(label: string, position: Point) {
   }, 64)
 }
 
-export function createTable(origin = start, mark = { x: 1210, y: 632.3 }) {
+export type Challenge = 'First bank' | 'Trick shots'
+export const barrelRadius = 38
+export const reach = 234
+type Rack = { marks: Point[], barrels: Point[] }
+const racks: Record<Challenge, Rack> = {
+  'First bank': { marks: [{ x: 1210, y: 632.3 }], barrels: [] },
+  'Trick shots': {
+    marks: [{ x: 1240, y: 705.6 }, { x: 1282, y: 291.8 }],
+    barrels: [{ x: 1080, y: 600 }, { x: 1120, y: 380 }],
+  },
+}
+
+function createTable(origin: Point, marks: Point[], kegs: Point[]) {
   const engine = Engine.create()
   engine.gravity.scale = 0
   const cue = ball('cue', origin)
-  const target = ball('eight', mark)
+  const targets = marks.map(mark => ball('eight', mark))
+  const barrels = kegs.map(({ x, y }) => Bodies.circle(x, y, barrelRadius,
+    { label: 'barrel', isStatic: true, isSensor: true }, 64))
   const rails = cushions.map(vertices => {
     const { x, y } = Matter.Vertices.centre(vertices)
     return Bodies.fromVertices(x, y, [vertices.slice()], { isStatic: true, label: 'rail' })
@@ -44,9 +58,9 @@ export function createTable(origin = start, mark = { x: 1210, y: 632.3 }) {
     Bodies.circle(x, y, 15, { isStatic: true, isSensor: true, label: 'pocket' }))
   Composite.add(engine.world, [
     ...rails, ...sensors, Bodies.circle(post.x, post.y, post.radius, { isStatic: true, label: 'post' }, 64),
-    cue, target,
+    cue, ...targets, ...barrels,
   ])
-  return { engine, cue, target }
+  return { engine, cue, targets, barrels, get target() { return this.targets[0] } }
 }
 
 export function impulse(angle: number, power: number) {
@@ -54,112 +68,204 @@ export function impulse(angle: number, power: number) {
   return { x: Math.cos(radians) * maxSpeed * power, y: -Math.sin(radians) * maxSpeed * power }
 }
 
-function scratchReturn(target: Point) {
-  const clear = (spot: Point) => Vector.magnitude(Vector.sub(target, spot)) >= radius * 2 + 1
-  if (clear(start)) return start
-  const above = { x: start.x, y: start.y - 64 }
-  // The two alternates are 128 apart, so the eight cannot block both.
-  return clear(above) ? above : { x: start.x, y: start.y + 64 }
+type Table = ReturnType<typeof createTable>
+const distance = (a: Point, b: Point) => Vector.magnitude(Vector.sub(a, b))
+
+function scratchReturn({ targets, barrels }: Table) {
+  // Search the clear head end in a fixed order, preserving the original three spots.
+  for (const x of [start.x, 266, 522]) {
+    for (const dy of [0, -64, 64, -128, 128, -192, 192]) {
+      const spot = { x, y: start.y + dy }
+      if ([...targets, ...barrels].every(body =>
+        distance(spot, body.position) >= radius + body.circleRadius! + 1)) return spot
+    }
+  }
+  throw new Error('No clear return spot')
+}
+
+function blankScore() {
+  return { bounty: 0, bank: 0, chain: 0, barrel: 0, total: 0 }
 }
 
 export class Game {
-  table: ReturnType<typeof createTable>
+  table: Table
+  challenge: Challenge
   remaining = shots
   state: 'ready' | 'rolling' | 'won' | 'lost' = 'ready'
   paused = false
   scratched = false
-  pocketed = false
   contacts: Contact[] = []
+  cueContacts: Contact[] = []
+  score = 0
+  claimed = 0
+  last = blankScore()
+  bursts: Point[] = []
+  flashTicks = 0
+  private sunk = new Set<Matter.Body>()
+  private banks = new Set<Matter.Body>()
+  private struck = false
+  private triggers = new Set<Matter.Body>()
 
-  constructor(origin = start, mark?: Point) {
-    this.table = this.layout(origin, mark)
+  constructor(origin = start, mark?: Point, challenge: Challenge = 'First bank', rack = racks[challenge]) {
+    this.challenge = challenge
+    this.table = this.layout(origin, mark ? [mark] : rack.marks, rack.barrels)
   }
 
-  private layout(origin: Point, mark?: Point) {
-    const table = createTable(origin, mark)
-    const { engine, cue, target } = table
+  get goal() { return racks[this.challenge].marks.length }
+  get pocketed() { return this.table.targets.length === 0 }
+
+  private layout(origin: Point, marks: Point[], barrels: Point[]) {
+    const table = createTable(origin, marks, barrels)
+    const { engine, cue } = table
     Events.on(engine, 'collisionStart', ({ pairs }) => {
+      // A simultaneous target and rail contact is not a preceding bank.
+      if (pairs.some(({ bodyA, bodyB }) => {
+        const other = bodyA === cue ? bodyB : bodyB === cue ? bodyA : undefined
+        return other?.label === 'barrel' || other?.label === 'eight'
+      })) this.struck = true
       for (const { bodyA, bodyB, collision } of pairs) {
         const [moving, other] = bodyA.isStatic ? [bodyB, bodyA] : [bodyA, bodyB]
         if (other.label === 'pocket') {
-          if (moving === cue && !this.scratched) {
-            this.scratched = true
-            this.contacts.push('scratch')
-          } else if (moving === target && !this.pocketed) {
-            this.pocketed = true
-            this.contacts.push('bounty')
-          }
-        } else if (other.label === 'rail') {
-          const { x, y } = collision.normal
-          this.contacts.push(Math.abs(x * y) > .001 ? 'jaw' : 'rail')
+          if (this.sunk.has(moving)) continue
+          this.sunk.add(moving)
+          if (moving === cue) this.scratched = true
+          this.contacts.push(moving === cue ? 'scratch' : 'bounty')
+        } else if (other.label === 'barrel') {
+          if (moving === cue) this.cueContacts.push('barrel')
+          this.triggers.add(other)
         } else {
-          this.contacts.push(other.isStatic ? 'post' : 'eight')
+          const { x, y } = collision.normal
+          const rail = other.label === 'rail'
+          const contact = rail ? (Math.abs(x * y) > .001 ? 'jaw' : 'rail') : (other.isStatic ? 'post' : 'eight')
+          this.contacts.push(contact)
+          if (bodyA !== cue && bodyB !== cue) continue
+          // Rebuilding a settled layout can report resting or separating overlaps.
+          // Keep even shallow approaches in the guide, but score only firm banks.
+          const approach = Vector.dot(Vector.sub(bodyB.velocity, bodyA.velocity), collision.normal)
+          if (approach > 0) this.cueContacts.push(contact)
+          if (contact === 'rail' && !this.struck && approach > .1) this.banks.add(other)
         }
       }
     })
     return table
   }
 
-  retry() {
-    this.table = this.layout(start)
+  private clearShot() {
+    this.scratched = this.struck = false
+    this.cueContacts.length = this.contacts.length = this.bursts.length = 0
+    this.flashTicks = 0
+    this.sunk.clear()
+    this.banks.clear()
+    this.triggers.clear()
+  }
+
+  retry(challenge = this.challenge) {
+    this.challenge = challenge
+    const rack = racks[challenge]
+    this.table = this.layout(start, rack.marks, rack.barrels)
     this.remaining = shots
     this.state = 'ready'
-    this.paused = this.scratched = this.pocketed = false
-    this.contacts.length = 0
+    this.paused = false
+    this.claimed = this.score = 0
+    this.last = blankScore()
+    this.clearShot()
   }
 
   shoot(angle: number, power: number) {
     if (this.paused || this.state !== 'ready' || !(power > 0 && power <= 1) || !Number.isFinite(angle)) return false
     this.remaining--
     this.state = 'rolling'
-    this.scratched = false
+    this.clearShot()
     Body.setVelocity(this.table.cue, impulse(angle, power))
     return true
   }
 
+  private react() {
+    const { barrels, targets, cue, engine } = this.table
+    // Each barrel can enter the wave once. Process in rack order, independent of pair order.
+    this.flashTicks = 36
+    const wave = barrels.filter(body => this.triggers.has(body))
+    for (const barrel of wave) {
+      for (const next of barrels) {
+        if (!wave.includes(next) && distance(barrel.position, next.position) <= reach) wave.push(next)
+      }
+      this.bursts.push(barrel.position)
+      this.contacts.push('barrel')
+      Composite.remove(engine.world, barrel)
+    }
+    this.table.barrels = barrels.filter(body => !wave.includes(body))
+    this.triggers.clear()
+    // Only the nearest blast pushes each ball. Overlapping circles never stack speed.
+    for (const body of [cue, ...targets]) {
+      if (this.sunk.has(body)) continue
+      const nearest = wave.reduce((a, b) =>
+        distance(a.position, body.position) <= distance(b.position, body.position) ? a : b)
+      const offset = Vector.sub(body.position, nearest.position)
+      if (Vector.magnitude(offset) <= reach) Body.setVelocity(body, Vector.mult(Vector.normalise(offset), 12))
+    }
+  }
+
   step() {
-    this.contacts.length = 0
+    this.cueContacts.length = this.contacts.length = 0
     if (this.state !== 'rolling' || this.paused) return
-    const { engine, cue, target } = this.table
+    const { engine, cue } = this.table
+    if (this.flashTicks) this.flashTicks--
     Engine.update(engine, tick)
     if (this.contacts.includes('scratch')) Composite.remove(engine.world, cue)
-    if (this.contacts.includes('bounty')) Composite.remove(engine.world, target)
+    if (this.contacts.includes('bounty')) {
+      this.table.targets = this.table.targets.filter(body => {
+        if (!this.sunk.has(body)) return true
+        Composite.remove(engine.world, body)
+        return false
+      })
+    }
+    if (this.triggers.size) this.react()
+    const { targets, barrels } = this.table
     let rolling = false
-    for (const body of [cue, target]) {
-      if (body === cue ? this.scratched : this.pocketed) continue
-      // Rolling resistance shortens the low-speed tail without changing the opening bank.
-      if (body.speed < 10) {
-        Body.setSpeed(body, Math.max(0, body.speed - .036))
-      }
+    for (const body of [cue, ...targets]) {
+      if (this.sunk.has(body)) continue
+      if (body.speed < 10) Body.setSpeed(body, Math.max(0, body.speed - .036))
       if (body.speed > 0.01) rolling = true
       else Body.setVelocity(body, { x: 0, y: 0 })
     }
     if (rolling) return
-    const origin = this.scratched ? scratchReturn(target.position) : cue.position
-    // Clear residual spin and cached contact impulses between strokes. The guide
-    // and the next live shot both start from these exact resting centers.
-    if (!this.pocketed) this.table = this.layout(origin, target.position)
-    else if (this.scratched) Body.setPosition(cue, origin)
+    const count = this.sunk.size - Number(this.scratched)
+    const bounty = count * 100
+    const bank = count ? this.banks.size * 25 : 0
+    const chain = count > 1 ? 50 : 0
+    const barrel = count ? this.bursts.length * 10 : 0
+    this.last = { bounty, bank, chain, barrel, total: bounty + bank + chain + barrel }
+    this.score += this.last.total
+    this.claimed += count
+    const origin = this.scratched ? scratchReturn(this.table) : cue.position
+    // Clear spin and cached impulses so the next guide and shot start identically.
+    this.table = this.layout(origin, targets.map(b => b.position), barrels.map(b => b.position))
     this.state = this.pocketed ? 'won' : this.remaining ? 'ready' : 'lost'
+  }
+
+  probe() {
+    const { cue, targets, barrels } = this.table
+    return new Game(cue.position, undefined, this.challenge, {
+      marks: targets.map(b => b.position), barrels: barrels.map(b => b.position),
+    })
   }
 }
 
-// Probe a fresh world so planning never spends a shot or moves the live balls.
+// Continue probing past the short chalk line only to warn of a barrel strike.
 export function guide(game: Game, angle: number, power: number) {
-  const { cue, target } = game.table
-  const probe = new Game(cue.position, target.position)
+  const probe = game.probe()
   probe.shoot(angle, power)
   let bank: Point | undefined
-  let end = Vector.clone(cue.position)
+  let end = Vector.clone(game.table.cue.position)
   for (let i = 0; i < 600 && probe.state === 'rolling'; i++) {
     probe.step()
     if (probe.scratched) break
-    end = Vector.clone(probe.table.cue.position)
-    if (probe.contacts.length) {
-      if (bank || probe.contacts[0] !== 'rail' || probe.contacts.length > 1) break
+    if (!bank || distance(end, bank) < 300) end = Vector.clone(probe.table.cue.position)
+    if (probe.cueContacts.length) {
+      if (bank || probe.cueContacts[0] !== 'rail' || probe.cueContacts.length > 1) break
       bank = end
     }
-    if (bank && Vector.magnitude(Vector.sub(end, bank)) >= 300) break
+    if (bank && distance(end, bank) >= 300 && !probe.table.barrels.length) break
   }
-  return { bank, end }
+  return { bank, end, bursts: probe.cueContacts.includes('barrel') ? probe.bursts : [] }
 }

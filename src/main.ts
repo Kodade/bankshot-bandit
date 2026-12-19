@@ -51,7 +51,10 @@ function status(message: string) {
 function hud() {
   byId('left').textContent = String(game.remaining).padStart(2, '0')
   byId('pips').innerHTML = '<i></i>'.repeat(game.remaining)
-  byId('count').textContent = game.state === 'won' ? '1 / 1' : '0 / 1'
+  byId('count').textContent = game.claimed + ' / ' + game.goal
+  byId('score').textContent = String(game.score)
+  byId('challenge').textContent = game.challenge
+  byId('rules').hidden = game.challenge === 'First bank'
 }
 
 function cancel() {
@@ -64,16 +67,16 @@ function cancel() {
   if (game.state === 'ready') status('Drag back from the cue ball or hold Space')
 }
 
-function restart() {
+function restart(challenge = game.challenge) {
   cancel()
-  game.retry()
+  game.retry(challenge)
   angle = initialAngle
   elapsed = stroke = 0
   byId('intro').hidden = true
   byId('game').hidden = false
   modal.close()
   hud()
-  status('Bank around the post. Pocket the eight.')
+  status(challenge === 'First bank' ? 'Bank around the post. Pocket the eight.' : 'Bank into a barrel. Clear both eights.')
   canvas.focus({ preventScroll: true })
   window.scrollTo(0, 0)
 }
@@ -85,6 +88,11 @@ function showMenu() {
   const used = shots - game.remaining
   byId('summary').textContent = game.paused ? 'Your table is waiting.'
     : (game.scratched ? 'Scratch. ' : '') + used + (used === 1 ? ' shot used' : ' shots used')
+  const { bounty, bank, chain, barrel } = game.last
+  const bonuses = [bounty && `Bounty +${bounty}`, bank && `Bank +${bank}`,
+    barrel && `Barrels +${barrel}`, chain && `Chain +${chain}`].filter(Boolean)
+  const detail = bonuses.length ? 'Last shot · ' + bonuses.join(' · ') : ''
+  byId('receipt').textContent = game.paused ? '' : [`Score ${game.score}`, detail].filter(Boolean).join('\n')
   byId('action').textContent = game.paused ? 'Resume' : 'Play again'
   modal.showModal()
 }
@@ -96,8 +104,9 @@ function pause() {
   showMenu()
 }
 
-byId('play').onclick = restart
-byId('retry').onclick = restart
+byId('play').onclick = () => restart('First bank')
+byId('trick').onclick = () => restart('Trick shots')
+byId('retry').onclick = () => restart()
 byId('pause').onclick = pause
 byId('mute').onclick = () => {
   muted = !muted
@@ -111,7 +120,7 @@ byId('home').onclick = () => {
   modal.close()
   byId('game').hidden = true
   byId('intro').hidden = false
-  byId('play').focus()
+  byId(game.challenge === 'First bank' ? 'play' : 'trick').focus()
 }
 byId('action').onclick = () => {
   if (!game.paused) return restart()
@@ -214,16 +223,18 @@ function simulate() {
   game.step()
   for (const contact of game.contacts) {
     const pocket = contact === 'scratch' || contact === 'bounty'
-    sound(pocket ? 150 : contact === 'eight' ? 760 : 350, pocket ? .18 : .07)
+    sound(contact === 'barrel' ? 100 : pocket ? 150 : contact === 'eight' ? 760 : 350, pocket ? .18 : .07)
     status({
-      rail: 'Bank!', jaw: 'Pocket jaw', post: 'Brass post',
+      barrel: 'Barrel blast!', rail: 'Cushion!', jaw: 'Pocket jaw', post: 'Brass post',
       eight: 'Eight struck', scratch: 'Scratch!', bounty: 'Eight pocketed!',
     }[contact])
   }
   if (game.state === 'rolling') return
   hud()
-  if (game.state === 'ready') status(game.scratched ? 'Scratch! Cue returned.' : 'Miss. Line up another shot.')
-  else showMenu()
+  if (game.state === 'ready') {
+    const earned = game.last.total ? `+${game.last.total} points` : ''
+    status([game.scratched && 'Scratch! Cue returned.', earned].filter(Boolean).join(' ') || 'Miss. Line up another shot.')
+  } else showMenu()
 }
 
 function angleLabel() {

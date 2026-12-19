@@ -152,8 +152,27 @@ dialog.claimed h2 {
   transform: rotate(-4deg);
   font-size: clamp(22px, 5vw, 30px);
 }
+.challenges { display: grid; gap: 12px }
+#rules, #receipt { font-size: 16px; margin: 12px auto 0; text-align: center; max-width: 68ch }
+#receipt { color: #ffb84e; white-space: pre-line; text-wrap: balance }
+#receipt:empty { display: none }
+.wanted span { white-space: nowrap }
+@media (min-width: 720px) and (max-width: 940px) {
+  .pitch { gap: 8px }
+  h1 img { width: 23vw }
+  .challenges button { font-size: 17px; padding: 4px 10px }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .wanted { padding: 2px 6px; font-size: 12px }
+  .pitch { padding-top: 8px; gap: 8px }
+  h1 img { width: min(32vw, 180px) }
+  .challenges { gap: 8px }
+  .challenges button { padding: 6px 12px }
+  .footer { min-height: 32px }
+}
 @media (max-height: 420px) {
-  dialog { padding: 12px }
-  dialog img { width: 56px }
-  dialog button { margin-top: 10px }
+  dialog { width: min(560px, 94%); padding: 8px }
+  dialog img { display: none }
+  dialog button { width: 46%; font-size: 16px; padding: 6px; margin-top: 10px }
+  dialog h2, #receipt { margin: 4px auto }
 }

@@ -27,8 +27,11 @@
           <div class="pitch">
             <small>Ködade Arcade</small>
             <h1><img src="./assets/brand/wordmark.svg" alt="Bankshot Bandit" /></h1>
-            <p>One wanted eight. Three shots.<br />Bank around the brass post.</p>
-            <button class="gold" id="play"><svg aria-hidden="true"><use href="/icons/controls.svg#play"/></svg>Play the Copper Spur</button>
+            <p>Three shots at the Copper Spur.<br />Bank around the brass post.</p>
+            <div class="challenges">
+              <button class="gold" id="play"><svg aria-hidden="true"><use href="/icons/controls.svg#play"/></svg>Play the Copper Spur</button>
+              <button id="trick"><svg aria-hidden="true"><use href="/icons/instruments.svg#barrel"/></svg>Trick shots · Two eights</button>
+            </div>
           </div>
         </div>
         <figure>
@@ -43,9 +46,9 @@
       <section id="game" hidden aria-label="Copper Spur pool table">
         <header>
           <div class="name"><img src="./assets/brand/mark.svg" alt="Bankshot Bandit" />
-            <div><small>Saloon 01</small><h2>Copper Spur</h2></div>
+            <div><small id="challenge">First bank</small><h2>Copper Spur</h2></div>
           </div>
-          <div class="wanted"><svg aria-hidden="true"><use href="/icons/instruments.svg#bounty"/></svg>Wanted <b id="count">0 / 1</b></div>
+          <div class="wanted"><svg aria-hidden="true"><use href="/icons/instruments.svg#bounty"/></svg><span>Wanted <b id="count">0 / 1</b><br>Score <b id="score">0</b></span></div>
           <div class="shots"><small>Shots left</small><div><strong id="left">03</strong><span id="pips" aria-hidden="true"></span></div></div>
           <div class="buttons">
             <button id="mute" aria-label="Mute sound" title="Mute sound"><svg aria-hidden="true"><use href="/icons/controls.svg#sound"/></svg></button>
@@ -59,6 +62,7 @@
           <p role="status" id="status"></p>
           <span id="angle"></span>
         </div>
+        <p id="rules" hidden>Hit a barrel to push nearby balls and trigger its neighbor. Dashed circles show the blast areas. Pocket an eight for 100 points, plus 25 per different cushion hit before the first eight or barrel and 10 per barrel. Sink both in one shot for 50 extra.</p>
       </section>
       <aside id="controls">
         <div><svg aria-hidden="true"><use href="/icons/instruments.svg#cue"/></svg><p><b>Drag back</b> from the cue ball. Release to shoot.</p></div>
@@ -67,7 +71,7 @@
       </aside>
       <dialog aria-labelledby="title" aria-describedby="summary">
         <img src="./assets/brand/mark.svg" alt="" />
-        <h2 id="title"></h2><p id="summary"></p>
+        <h2 id="title"></h2><p id="summary"></p><p id="receipt"></p>
         <button class="gold" id="action" autofocus>Resume</button>
         <button id="home">Back to saloon</button>
       </dialog>

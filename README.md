@@ -2,23 +2,29 @@
 
 # Bankshot Bandit
 
-One wanted eight. Three shots. Bank around the brass post at the Copper Spur.
+Three shots at the Copper Spur. Bank around the brass post or set off a pair of barrels.
 
 **Single-player** · TypeScript · Vite · Canvas 2D · Matter.js · [MIT](LICENSE)
 
-**M1 · First bank** is playable locally. There is no published build yet.
+**First bank** and **Trick shots** are playable locally. There is no published build yet.
 
 [Design guide](DESIGN.md) · [Copper Spur table concept](assets/brand/first-bank.png) · [Social card](public/bankshot-bandit-social.png)
 
 ## Play the Copper Spur
 
-Pocket the marked eight in three shots or fewer. The chalk line previews the cue’s first contact and a short rebound. Watch for the jaws beside the middle pocket.
+Choose **Play the Copper Spur** for First bank or **Trick shots** for two wanted eights. Clear every marked ball in three shots or fewer. The chalk line previews the cue’s first contact and a short rebound. Watch for the jaws beside the middle pocket.
 
 - **Mouse or touch** — Drag back from the ivory ball, opposite your shot. Pull farther for more power. Release to shoot or return to the starting point to cancel.
 - **Keyboard** — With the table focused, press Up or Left to turn counterclockwise, Down or Right to turn clockwise. Each step is 1°. Hold Shift for 0.1°. Hold Space to charge, then release to shoot.
 - **Escape** cancels a drag or charge. The pause button and lost focus freeze play. Choose Resume to continue. Retry restores the opening table even mid-shot.
 
-Each release with power costs one shot. Wait for both balls to stop. After a scratch, the cue tries its starting spot first, then just above it, then just below it. Pocketing the eight wins even on the last shot or a simultaneous scratch.
+Each release with power costs one shot. Wait for all balls to stop. After a scratch, the cue tries its starting spot, then the spots above and below it, searching farther if blocked. Pocketing the last eight wins even on the last shot or a simultaneous scratch.
+
+## Trick shots and scoring
+
+Hit either banded barrel with a ball to set off both. Each barrel fires once. Balls inside the dashed gold circles fly away from the nearest blast. The guide checks for a direct barrel hit or one after a single bank. It assumes full power until you start pulling or charging.
+
+Each eight pays 100 points. On a shot that pockets at least one eight, add 25 per distinct cushion the cue banks off before it hits an eight or barrel, plus 10 per barrel fired. Jaws and the brass post pay nothing. Sink both eights in one shot for 50 extra. The score updates when the table settles. Retry resets the current challenge. Choose **Back to saloon** from pause or results to switch challenges.
 
 ## Run locally
 
@@ -39,10 +45,16 @@ Choose **Play the Copper Spur** or **Retry**. From 40.086°, tap Up twice to rea
 
 For a scratch, start fresh and press Down four times to reach 36.086°. Shoot at 100%. Repeat without turning, then press Up six times and shoot at 100% to win with zero shots left. See the [test record](docs/PLAN.md#first-bank-verification) for the exact inputs and verification gaps.
 
+## Repeat Trick shots
+
+Choose **Trick shots**. Tap Up twice for 42.086° and charge to 100%. Both blast circles should appear. Release to bank into the lower barrel and pocket both eights for **295 points**.
+
+For a two-shot clear, retry and tap Down 15 times for 25.086°. Shoot at full power to collect 125 points. Once the table settles, tap Up four times to reach 29.086° and shoot at full power again. The second eight brings the total to **270** without a chain bonus.
+
 ## Roadmap
 
 - **M1** · First bank (playable)
-- **M2** · Trick shots
+- **M2** · Trick shots (playable)
 - **M3** · Saloon circuit
 - **M4** · Pocket edition
 

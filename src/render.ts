@@ -1,4 +1,4 @@
-import { cushions, guide, pockets, post, radius, type Game, type Point } from './game/table.ts'
+import { barrelRadius, reach, cushions, guide, pockets, post, radius, type Game, type Point } from './game/table.ts'
 
 export const view = { x: 40, y: 110, width: 1520, height: 828 }
 type Paint = string | CanvasGradient
@@ -98,8 +98,44 @@ export function renderer(canvas: HTMLCanvasElement) {
   background.height = canvas.height
   background.getContext('2d')!.drawImage(canvas, 0, 0)
 
+  function barrel({ x, y }: Point) {
+    disk(x + 4, y + 7, barrelRadius, '#00131088')
+    disk(x, y, barrelRadius, shine(x, y, barrelRadius, ['#efae60', '#ad5522', '#642708']), '#381909', 4)
+    ctx.save()
+    ctx.clip()
+    ctx.fillStyle = '#572609'
+    for (const dx of [-20, -6, 6, 20]) ctx.fillRect(x + dx, y - 38, 3, 76)
+    for (const dy of [-24, 24]) {
+      ctx.fillStyle = '#17181a'
+      ctx.fillRect(x - 38, y + dy - 6, 76, 12)
+      ctx.fillStyle = '#bab7aa'
+      ctx.fillRect(x - 38, y + dy - 5, 76, 3)
+    }
+    ctx.restore()
+    disk(x, y, 16, '#b42d17', '#ffebc2', 2)
+    ctx.fillStyle = '#ffebc2'
+    ctx.fillRect(x - 3, y - 11, 6, 13)
+    disk(x, y + 8, 3, '#ffebc2')
+  }
+
+  function blast(zones: Point[], live: boolean) {
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(120, 184, 1360, 680)
+    ctx.clip()
+    for (const { x, y } of zones) {
+      ctx.setLineDash(live ? [] : [18, 12])
+      disk(x, y, reach, live ? '#ffb84e55' : '#ffb84e20', '#ffce71', 5)
+      ctx.setLineDash([])
+      if (live) star(x, y, 52, '#ffebc2')
+      else disk(x, y, barrelRadius + 9, 'transparent', '#ffebc2', 5)
+    }
+    ctx.restore()
+  }
+
   function aim(game: Game, angle: number, power: number) {
-    const { bank, end } = guide(game, angle, power || 1)
+    const { bank, end, bursts } = guide(game, angle, power || 1)
+    blast(bursts, false)
     const { x, y } = game.table.cue.position
     ctx.save()
     ctx.beginPath()
@@ -136,11 +172,13 @@ export function renderer(canvas: HTMLCanvasElement) {
   return (game: Game, angle: number, power: number, stroke = 0) => {
     ctx.clearRect(view.x, view.y, view.width, view.height)
     ctx.drawImage(background, view.x, view.y)
-    const { cue, target } = game.table
+    const { cue, targets, barrels } = game.table
     if (game.state === 'ready') aim(game, angle, power)
     const { x, y } = cue.position
     if (stroke) stick(x, y, angle, radius + stroke * 90)
-    if (!game.pocketed) {
+    if (game.state === 'rolling' && game.flashTicks) blast(game.bursts, true)
+    for (const keg of barrels) barrel(keg.position)
+    for (const target of targets) {
       const { x, y } = target.position
       disk(x + 3, y + 6, radius, '#00131088')
       disk(x, y, radius, shine(x, y, radius, ['#49433d', '#17181a', '#040507']))
