@@ -6,7 +6,7 @@
 
 At the Copper Spur, a brass post blocks your last shot. Bank the ivory cue ball off the long rail, catch the marked eight squarely and send it into the corner pocket before you run out of shots.
 
-M1 through M3 are playable locally. Record a reproducible playtest before adding content. Keep human feedback separate from automated results.
+M1 through M4 are playable locally. Record a reproducible playtest before adding content. Keep human feedback separate from automated results.
 
 ## Delivery order
 
@@ -32,7 +32,7 @@ Save versioned records locally. Verify empty, corrupt and older saves without ov
 
 ## Acceptance
 
-Run `scripts/accept.sh` in CI and locally. The gate checks types, physics traces, production output, local artwork and the Matter.js license.
+Run `scripts/accept.sh` in CI and locally. The gate checks types, physics traces, production output, local artwork, the Matter.js license and offline cache behavior.
 
 ### First bank verification
 
@@ -94,7 +94,25 @@ In two same-origin Chrome tabs at 1024 × 768, both Trick shots finishes read em
 
 A separate sweep started 360 racks per new table, one per whole degree plus 0.086°, adding 17° per follow-up at full power. All 1,072 Silver Bell shots and 1,078 Iron Horse shots settled within 534 ticks. First cue contacts before a scratch matched the guide. The comparison skips contacts on the scratch tick because the guide stops before the sensor and the cue can already be back at its return spot.
 
-**Still unverified** — Human play, physical touch hardware, audio quality and device frame timing.
+### Pocket edition verification
+
+Run `scripts/accept.sh` with Node 24, then `npm run preview`. Open the localhost URL in a fresh browser profile. Wait for the service worker to activate, clear First bank, close the browser and stop the server. Reopen the same URL offline in the same profile. Check the 125-point record and Silver Bell unlock, then replay. Reconnect and restart the server to check updates. Development mode skips registration.
+
+The build hashes each runtime file and the worker source. Installation checks every response against its expected hash in a single cache operation. A missing file or mismatched response rejects the install. The new worker waits for existing tabs to close before removing older Bankshot Bandit shell caches. Records stay in localStorage.
+
+**Automated checks · 2026-12-19** — Node 24 passed 62 gameplay, input and rendering tests plus five production worker checks. Chrome 159 on macOS ran the four reference clears with keyboard at 1280 × 800, mouse at 1024 × 768 and emulated touch with reduced motion at 320 × 568, 568 × 320 and 667 × 375. First bank scored 125 with sound enabled and with mute before and after audio initialization. Muting immediately after release set output gain to zero and prevented later tones. Switching reduced motion on between games removed the forward stroke and blast flash in the canvas trace. Both runs scored 295. The compact layout kept the footer in view at 568 × 320 and 720 × 510.
+
+After closing the online tab, each run reopened and reloaded offline with the circuit open, then cleared and replayed Trick shots for 295. Keyboard checks included a 270-point finish retaining the 295 best, pause on blur, resume, retry during travel and blocked storage. A separate 960 × 700 run repeated First bank offline in a fresh Chrome process with the preview server stopped. The development server created no worker or cache.
+
+An update test served HTML that differed from its expected hash. Chrome rejected the install and reloaded the previous version offline. A complete replacement waited for the old tab to close, then loaded offline and preserved an unrelated cache and local data.
+
+Deleting the entire game cache while keeping the worker registered exposed a failed offline restart. An online visit now restores all 11 files. Deleting just an icon fetched only that icon. A modified script failed the integrity check and stayed out of the cache. After a clean retry, Chrome reopened with the server stopped and won First bank for 125.
+
+At 768 × 1024, shoot First bank at 98.086° and full power. After the miss, pull horizontally to the left edge from the cue, then repeat from 27 pixels to its right. The original pulls reached 68% and 87%. Both now reach 100% with mouse and emulated touch. Returning to the start or canceling keeps both remaining shots.
+
+Playwright WebKit 27.2 also cleared the circuit with keyboard and mouse, reopened offline with records and passed both update cases. At 1024 × 768, the first Iron Horse mouse drag rounded to 43.276° and missed. Dragging 170 pixels left and 159 down displayed 43.086° and won for 125.
+
+**Still unverified** — Human play, physical touch hardware, audible quality, device frame timing, Safari and Firefox, and offline retention under real storage pressure.
 
 **Playtest** — Drag and release with mouse or touch. Use arrows for aim, hold Space for power and release to shoot. Escape cancels an aim. Try a fresh start, pause and resume, failure and immediate retry. Record what felt controllable, what failed and the precise steps to reproduce it. Check frame pacing on real hardware before expanding visual effects.
 

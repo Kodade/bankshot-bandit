@@ -22,4 +22,5 @@ for asset in icons/favicon.svg icons/icon-32.png icons/icon-180.png icons/contro
   cmp "public/$asset" "dist/$asset"
 done
 cmp node_modules/matter-js/LICENSE dist/matter-js-LICENSE.txt
+node --test tests/offline.mjs
 echo "accept: ok"

@@ -1,11 +1,13 @@
 import { Circuit } from './game/circuit.ts'
 import { challenges, Game, shots, tick, type Challenge } from './game/table.ts'
 import { renderer, view } from './render.ts'
+import { pointerAim } from './pointer.ts'
 import './style.css'
 
 const byId = (id: string) => document.getElementById(id)!
 const canvas = document.querySelector('canvas')!
 const draw = renderer(canvas)
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 const modal = document.querySelector('dialog')!
 const powerMeter = document.querySelector('meter')!
 const circuit = new Circuit(() => window.localStorage)
@@ -54,17 +56,23 @@ let previous = 0
 let dirty = true
 let muted = false
 let audio: AudioContext | undefined
+let output: GainNode | undefined
+reducedMotion.addEventListener('change', () => { dirty = true })
 
 function enableAudio() {
   if (muted || !window.AudioContext) return
   try {
     audio ??= new AudioContext()
+    if (!output) {
+      output = audio.createGain()
+      output.connect(audio.destination)
+    }
     if (audio.state === 'suspended') void audio.resume().catch(() => {})
   } catch { /* Audio may be unavailable in an embedded browser. */ }
 }
 
 function sound(frequency: number, duration = .06) {
-  if (!audio || muted || audio.state !== 'running') return
+  if (!audio || !output || muted || audio.state !== 'running') return
   const tone = audio.createOscillator()
   const volume = audio.createGain()
   const now = audio.currentTime
@@ -73,7 +81,7 @@ function sound(frequency: number, duration = .06) {
   tone.frequency.exponentialRampToValueAtTime(frequency / 3, now + duration)
   volume.gain.setValueAtTime(.16, now)
   volume.gain.exponentialRampToValueAtTime(.0001, now + duration)
-  tone.connect(volume).connect(audio.destination)
+  tone.connect(volume).connect(output)
   tone.start()
   tone.stop(now + duration)
 }
@@ -167,6 +175,7 @@ byId('retry').onclick = () => restart()
 byId('pause').onclick = pause
 byId('mute').onclick = () => {
   muted = !muted
+  if (output) output.gain.value = muted ? 0 : 1
   const button = byId('mute')
   button.title = muted ? 'Unmute sound' : 'Mute sound'
   button.setAttribute('aria-label', button.title)
@@ -227,11 +236,10 @@ canvas.onpointerdown = event => {
 }
 function pull(event: PointerEvent) {
   if (!drag || event.pointerId !== drag.id) return
-  const dx = (drag.x - event.clientX) * drag.scaleX
-  const dy = (event.clientY - drag.y) * drag.scaleY
-  const distance = Math.hypot(dx, dy)
-  power = distance < 16 ? 0 : Math.min(1, distance / 300)
-  if (power) angle = Math.atan2(dy, dx) * 180 / Math.PI
+  const { clientWidth, clientHeight } = document.documentElement
+  const aim = pointerAim(drag, event.clientX, event.clientY, clientWidth, clientHeight)
+  power = aim.power
+  if (power) angle = aim.angle
   status(power ? 'Release to shoot · Esc cancels' : 'Pull back to aim')
   dirty = true
 }
@@ -329,6 +337,12 @@ function frame(now: number) {
   powerMeter.value = power
   byId('percent').textContent = Math.floor(power * 100) + '%'
   byId('angle').textContent = angleLabel()
-  draw(game, angle, power, stroke / 80)
+  draw(game, angle, power, stroke / 80, reducedMotion.matches)
 }
 requestAnimationFrame(frame)
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {
+    // Private browsing or an incomplete update must not block online play.
+  })
+}

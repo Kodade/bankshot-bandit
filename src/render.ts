@@ -195,15 +195,15 @@ export function renderer(canvas: HTMLCanvasElement) {
     ctx.restore()
   }
 
-  return (game: Game, angle: number, power: number, stroke = 0) => {
+  return (game: Game, angle: number, power: number, stroke: number, reducedMotion: boolean) => {
     ctx.clearRect(view.x, view.y, view.width, view.height)
     ctx.drawImage(background, view.x, view.y)
     blockers(game)
     const { cue, targets, barrels } = game.table
     if (game.state === 'ready') aim(game, angle, power)
     const { x, y } = cue.position
-    if (stroke) stick(x, y, angle, radius + stroke * 90)
-    if (game.state === 'rolling' && game.flashTicks) blast(game.bursts, true)
+    if (!reducedMotion && stroke) stick(x, y, angle, radius + stroke * 90)
+    if (!reducedMotion && game.state === 'rolling' && game.flashTicks) blast(game.bursts, true)
     for (const keg of barrels) barrel(keg.position)
     for (const target of targets) {
       const { x, y } = target.position
