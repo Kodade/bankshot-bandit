@@ -1,6 +1,6 @@
 # Credits
 
-The starter scene uses original geometry and system or built-in fonts. No external art, music or sound packs are included.
+The Copper Spur uses original geometry, synthesized Web Audio effects and installed or fallback fonts. No external art, music or sound packs are included.
 
 The [control symbols](public/icons/controls.svg) come from [Orbital Salvage](https://github.com/Kodade/orbital-salvage/blob/1636334/public/icons/controls.svg), © 2026 ContractorKeith, under the [MIT license](LICENSE). The Bandit mascot, Copper Spur illustration, layout and [table symbols](public/icons/instruments.svg) were created for Bankshot Bandit.
 

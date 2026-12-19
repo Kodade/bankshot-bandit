@@ -1,16 +1,16 @@
 # Bankshot Bandit · orchestrator handoff
 
-Open this repository as its own project in T3 Code. Select Astra 6.3 in a fresh thread and paste the prompt below.
+Open this repository as its own project in T3 Code. Select Astra 6.3 Medium in a fresh thread and paste the prompt below.
 
 ```text
 Orchestrate Bankshot Bandit in Kodade/bankshot-bandit. Work only in this checkout.
 Read AGENTS.md, README.md, DESIGN.md, docs/PLAN.md and the current GitHub issues.
 Verify the branch and run scripts/accept.sh before editing. Install dependencies with npm ci first.
-Start with the first unfinished milestone. At handoff it is M1, First bank.
+Start with the first unfinished milestone. M1 is playable locally. See docs/PLAN.md for automated evidence and outstanding human playtests.
 
-Play one Copper Spur table. Aim, bank off a rail, pocket a marked token, scratch and retry within a fixed shot budget.
+Keep the Copper Spur regression playable. Aim, bank off a rail, pocket a marked token, scratch and retry within three shots.
 
-Use the Copper Spur example in DESIGN.md to test the bank around the brass post. The 42.086° reference used one cushion. Verify the guide and shot with actual pocket jaws and sensors before tuning the challenge.
+Use the Copper Spur example in DESIGN.md to test the bank around the brass post. The 42.086° reference at full power passes the complete table simulation. Repeat it with the controls in README.md.
 
 Test a grazing cushion, one bank into a target, a scratch, a missed shot and a reset while rolling. Reproduce a shot from initial positions and impulse.
 

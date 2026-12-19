@@ -1,6 +1,6 @@
 # Bankshot Bandit
 
-Clear wanted targets with bank shots and chain reactions across a frontier saloon circuit. M0 is the runnable scaffold. Start with [the handoff](docs/HANDOFF.md) and verify the [milestone plan](docs/PLAN.md) against current issues and source.
+Clear wanted targets with bank shots and chain reactions across a frontier saloon circuit. M1 is playable locally. Start with [the handoff](docs/HANDOFF.md) and verify the [milestone plan](docs/PLAN.md) against current issues and source.
 
 ## Local workflow
 
@@ -19,7 +19,7 @@ scripts/accept.sh
 
 Use the [design guide](DESIGN.md) for the Copper Spur, HUD and website. Draw the table and guide from the same collision geometry. The illustrated bank is a tuning reference.
 
-`index.html` hosts the page. `src/main.ts` owns rendering. Keep rules in `src/game/` with no DOM dependency. Use `tests/` for repeatable input traces.
+`index.html` hosts the page. `src/main.ts` owns input and timing. `src/render.ts` draws the table. Keep rules in `src/game/` with no DOM dependency. Use `tests/` for repeatable input traces.
 
 Matter.js handles contacts on a fixed tick. Canvas draws the same table coordinates at every size. Use tagged pocket sensors and settle scoring once per shot after all moving balls slow down.
 

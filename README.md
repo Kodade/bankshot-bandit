@@ -2,30 +2,25 @@
 
 # Bankshot Bandit
 
-Clear wanted targets with bank shots and chain reactions across a frontier saloon circuit.
+One wanted eight. Three shots. Bank around the brass post at the Copper Spur.
 
 **Single-player** · TypeScript · Vite · Canvas 2D · Matter.js · [MIT](LICENSE)
 
-> **Development status — M0**
-> The starter scene and automated checks are ready. The features below describe upcoming milestones. There is no published build yet.
-
-At the Copper Spur, a brass post blocks your direct shot. Bank the ivory cue ball off the long rail and send the marked eight into the corner pocket before you run out of shots.
+**M1 · First bank** is playable locally. There is no published build yet.
 
 [Design guide](DESIGN.md) · [Copper Spur table concept](assets/brand/first-bank.png) · [Social card](public/bankshot-bandit-social.png)
 
-## How a session plays
+## Play the Copper Spur
 
-1. Read the wanted poster for the target tokens and shot limit. Drag back from the cue ball to choose angle and power.
-2. Pocket marked outlaws, earn a bonus for rail contacts and avoid scratching. Let the table settle before aiming again.
-3. Send a barrel token into a cluster to scatter it. Line up trick shots and unlock specialty balls as you move between saloons.
+Pocket the marked eight in three shots or fewer. The chalk line previews the cue’s first contact and a short rebound. Watch for the jaws beside the middle pocket.
 
-## Feel and controls
+- **Mouse or touch** — Drag back from the ivory ball, opposite your shot. Pull farther for more power. Release to shoot or return to the starting point to cancel.
+- **Keyboard** — With the table focused, press Up or Left to turn counterclockwise, Down or Right to turn clockwise. Each step is 1°. Hold Shift for 0.1°. Hold Space to charge, then release to shoot.
+- **Escape** cancels a drag or charge. The pause button and lost focus freeze play. Choose Resume to continue. Retry restores the opening table even mid-shot.
 
-Sun-faded posters, turquoise felt, brass rails and the click of ivory. Let a short chalk line preview the first bank. Keep the rest of the shot up to the player.
+Each release with power costs one shot. Wait for both balls to stop. After a scratch, the cue tries its starting spot first, then just above it, then just below it. Pocketing the eight wins even on the last shot or a simultaneous scratch.
 
-**Proposed controls** — Drag and release with mouse or touch. Use arrows for aim, hold Space for power and release to shoot. Escape cancels an aim.
-
-## Run the scaffold
+## Run locally
 
 Use Node.js 24 LTS and npm. Open the local URL printed by Vite. From the repository root run
 
@@ -38,13 +33,15 @@ scripts/accept.sh
 
 `npm test` runs Node tests, `npm run lint` checks types and `npm run build` writes static files to `dist/`. Use `npm run preview` to inspect that build.
 
-## First playable build
+## Repeat the opening shot
 
-Play one Copper Spur table. Aim, bank off a rail, pocket a marked token, scratch and retry within a fixed shot budget.
+Choose **Play the Copper Spur** or **Retry**. From 40.086°, tap Up twice to reach 42.086°. Hold Space until the meter reads 100% (about one second) and release. The cue banks off the top rail left of center and sends the eight into the lower right.
+
+For a scratch, start fresh and press Down four times to reach 36.086°. Shoot at 100%. Repeat without turning, then press Up six times and shoot at 100% to win with zero shots left. See the [test record](docs/PLAN.md#first-bank-verification) for the exact inputs and verification gaps.
 
 ## Roadmap
 
-- **M1** · First bank
+- **M1** · First bank (playable)
 - **M2** · Trick shots
 - **M3** · Saloon circuit
 - **M4** · Pocket edition
